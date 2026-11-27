@@ -5,127 +5,138 @@
 <meta name="color-scheme" content="light dark">
 <title>Claude Blocks</title>
 <style>
-  :root { --bg:#fff; --fg:#1f1f1e; --muted:#6b6a68; --line:#e5e3dd; --card:#faf9f5; --accent:#c96442; --accent-soft:#c9644218;
-          --info:#3b6ea5; --warning:#b7791f; --tip:#5b8a3c; --success:#2f855a; --fact:#7b5ea7; --good:#2f855a; --bad:#c0392b; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#262624; --fg:#f0eee6; --muted:#a8a69e; --line:#3d3d3a; --card:#30302e; --accent:#d97757; --accent-soft:#d9775722;
-            --info:#6aa0d8; --warning:#e0a94a; --tip:#8bbf64; --success:#5fbf8a; --fact:#a98bd6; --good:#5fbf8a; --bad:#e8776a; }
+  :root {
+    --fg:#1c1c1a; --muted:#6f6e69; --faint:#a19f98; --surface:#f6f5f1; --surface2:#ecebe5;
+    --accent:#c96442; --good:#2f7d4f; --bad:#c2412d; --warning:#b26b12; --info:#2f6aa8; --tip:#4d7f2c; --success:#2f7d4f; --fact:#7652a8;
+    --line:color-mix(in srgb, var(--fg) 9%, transparent); --bg:#fff;
   }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:4px 2px; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:transparent; }
-  h2 { font-size:15px; margin:0 0 10px; font-weight:650; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; color:inherit; text-decoration:none; }
-  .ic { font-size:22px; line-height:1; }
-  .s, .muted { color:var(--muted); font-size:12.5px; }
-  .fade-in > * { animation: in .28s ease both; }
-  .fade-in > *:nth-child(2) { animation-delay:.04s } .fade-in > *:nth-child(3) { animation-delay:.08s } .fade-in > *:nth-child(4) { animation-delay:.12s }
-  @keyframes in { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:none } }
-  @media (prefers-reduced-motion: reduce) { .fade-in > * { animation:none } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --fg:#ecebe4; --muted:#a3a29a; --faint:#74736d; --surface:#30302d; --surface2:#3b3b38; --bg:#262624;
+    --accent:#e08463; --good:#6cc08b; --bad:#ef8170; --warning:#e3a548; --info:#78a9e0; --tip:#93c46c; --success:#6cc08b; --fact:#b195dd;
+  } }
+  :root[data-theme="dark"] {
+    --fg:#ecebe4; --muted:#a3a29a; --faint:#74736d; --surface:#30302d; --surface2:#3b3b38; --bg:#262624;
+    --accent:#e08463; --good:#6cc08b; --bad:#ef8170; --warning:#e3a548; --info:#78a9e0; --tip:#93c46c; --success:#6cc08b; --fact:#b195dd;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2px; font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:transparent; -webkit-font-smoothing:antialiased; }
+  h2 { font-size:14px; font-weight:600; margin:0 0 12px; letter-spacing:-.005em; }
+  .muted { color:var(--muted); } .sm { font-size:12.5px; }
+  .chip { flex:none; width:34px; height:34px; border-radius:10px; background:var(--surface2); display:grid; place-items:center; font-size:17px; line-height:1; }
+  .pill { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:99px; white-space:nowrap;
+          color:var(--c, var(--accent)); background:color-mix(in srgb, var(--c, var(--accent)) 13%, transparent); }
+  .label { font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .in > * { animation:in .3s ease both; } .in > *:nth-child(2){animation-delay:.03s} .in > *:nth-child(3){animation-delay:.06s} .in > *:nth-child(n+4){animation-delay:.09s}
+  @keyframes in { from { opacity:0; transform:translateY(3px) } to { opacity:1; transform:none } }
+  @media (prefers-reduced-motion: reduce) { .in > * { animation:none } * { transition:none !important } }
 
   /* cards */
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
-  a.card { transition:border-color .15s, transform .15s; } a.card:hover { border-color:var(--accent); transform:translateY(-1px); }
-  .card .t { font-weight:650; } .card .b { font-size:13px; }
-  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; }
-  .badge { font-size:11px; font-weight:650; padding:2px 8px; border-radius:99px; background:var(--accent); color:#fff; white-space:nowrap; }
-  .tags { display:flex; gap:4px; flex-wrap:wrap; }
-  .tag { font-size:11px; padding:1px 7px; border:1px solid var(--line); border-radius:99px; color:var(--muted); }
-  .go { font-size:12px; color:var(--accent); margin-top:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+  .card { background:var(--surface); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:3px; color:inherit; text-decoration:none; transition:background .15s; }
+  a.card:hover { background:var(--surface2); }
+  .card .top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+  .card .t { font-weight:600; } .card .b { font-size:13px; color:var(--muted); margin-top:2px; }
+  .card .meta { font-size:12px; color:var(--faint); margin-top:auto; padding-top:10px; display:flex; justify-content:space-between; gap:8px; }
+  .card .go { color:var(--accent); font-weight:500; }
 
   /* table */
-  table { border-collapse:collapse; width:100%; font-size:13px; }
   .tw { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
-  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  tbody tr:nth-child(even) { background:var(--card); }
-  tr:last-child td { border-bottom:0; }
-  th { background:var(--card); cursor:pointer; user-select:none; font-weight:650; }
-  th:hover { color:var(--accent); } th .arr { color:var(--accent); margin-left:4px; }
-  .cap { color:var(--muted); font-size:12px; margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:9px 14px; white-space:nowrap; }
+  td { border-top:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  th { font-size:12px; font-weight:550; color:var(--muted); cursor:pointer; user-select:none; }
+  th:hover { color:var(--fg); } th .arr { margin-left:4px; color:var(--accent); }
+  .cap { color:var(--faint); font-size:12px; margin-top:8px; }
 
   /* compare */
-  .cmp { display:grid; gap:10px; }
+  .cmp { display:grid; gap:8px; }
   @media (max-width:520px) { .cmp { grid-template-columns:1fr !important; } }
-  .cmp .card.hl { border:2px solid var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
-  .cmp .name { font-size:15px; font-weight:700; display:flex; gap:6px; align-items:center; }
-  .pick { font-size:10.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.04em; }
-  .row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
-  .row span:first-child { color:var(--muted); } .row span:last-child { text-align:right; font-weight:550; }
-  .yes { color:var(--good); font-weight:700; } .no { color:var(--bad); font-weight:700; } .part { color:var(--warning); font-weight:700; }
-  .verdict { color:var(--muted); font-size:12.5px; border-top:1px dashed var(--line); padding-top:6px; }
+  .cmp .card { padding:16px; gap:0; }
+  .cmp .card.hl { box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .cmp .head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .cmp .name { font-weight:650; font-size:15px; } .cmp .price { font-size:12.5px; color:var(--muted); }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--line); font-size:13px; }
+  .row > :first-child { color:var(--muted); } .row > :last-child { text-align:right; font-weight:500; }
+  .yes { color:var(--good); font-weight:700; } .no { color:var(--faint); } .part { color:var(--warning); }
+  .verdict { font-size:12.5px; color:var(--muted); padding-top:10px; }
 
-  /* pros/cons */
-  .pc { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  /* pros & cons */
+  .pc { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   @media (max-width:440px) { .pc { grid-template-columns:1fr; } }
-  .pc ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
-  .pc li { display:flex; gap:8px; font-size:13px; }
-  .pc .mk { flex:none; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; color:#fff; margin-top:1px; }
-  .pc .p .mk { background:var(--good); } .pc .c .mk { background:var(--bad); }
-  .pc .p h3 { color:var(--good); } .pc .c h3 { color:var(--bad); }
-  h3 { margin:0 0 4px; font-size:13px; font-weight:700; }
-  .bottom { margin-top:10px; padding:10px 14px; border-radius:12px; background:var(--accent-soft); font-size:13px; }
+  .pc ul { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .pc li { display:flex; gap:9px; font-size:13.5px; }
+  .pc li i { font-style:normal; font-weight:700; flex:none; width:14px; }
+  .pc .p i { color:var(--good); } .pc .c i { color:var(--bad); }
+  .bottom { margin-top:8px; padding:12px 14px; border-radius:12px; background:var(--surface); font-size:13.5px; display:flex; flex-direction:column; gap:2px; }
 
   /* steps */
-  .prog { height:5px; background:var(--line); border-radius:99px; margin:0 0 10px; overflow:hidden; }
-  .prog i { display:block; height:100%; width:0; background:var(--success); transition:width .25s; }
-  ol.steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
-  .step { display:flex; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; cursor:pointer; align-items:flex-start; }
-  .step .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:12px; font-weight:700; }
-  .step.done { opacity:.6; } .step.done .n { background:var(--success); } .step.done .st { text-decoration:line-through; }
-  .step .st { font-weight:650; } .step .sd { color:var(--muted); font-size:13px; }
-  .step .tm { margin-left:auto; flex:none; font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:1px 8px; }
+  .phead { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .phead h2 { margin:0; }
+  .prog { height:3px; background:var(--surface2); border-radius:99px; margin-bottom:8px; overflow:hidden; }
+  .prog i { display:block; height:100%; width:0; background:var(--good); transition:width .3s; }
+  ol.steps { list-style:none; margin:0; padding:0; }
+  .step { position:relative; display:flex; gap:12px; padding:9px 8px; border-radius:10px; cursor:pointer; transition:background .15s; }
+  .step:hover { background:var(--surface); }
+  .step:not(:last-child)::after { content:""; position:absolute; left:20px; top:37px; bottom:-9px; width:1.5px; background:var(--line); }
+  .step .n { flex:none; width:24px; height:24px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--line); color:var(--muted); display:grid; place-items:center; font-size:12px; font-weight:600; background:var(--bg); position:relative; z-index:1; transition:all .2s; }
+  .step .st { font-weight:600; } .step .sd { color:var(--muted); font-size:13px; }
+  .step .tm { margin-left:auto; flex:none; font-size:12px; color:var(--faint); padding-top:2px; }
+  .step.done .n { background:var(--good); color:#fff; box-shadow:none; }
+  .step.done .st { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--faint); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 
   /* timeline */
-  .tl { position:relative; margin-left:14px; padding-left:22px; border-left:2px solid var(--line); display:flex; flex-direction:column; gap:14px; }
+  .tl { position:relative; padding-left:22px; display:flex; flex-direction:column; gap:16px; }
+  .tl::before { content:""; position:absolute; left:4px; top:8px; bottom:8px; width:1.5px; background:var(--line); }
   .ev { position:relative; }
-  .ev .dot { position:absolute; left:-37px; top:-2px; width:28px; height:28px; border-radius:50%; background:var(--bg); border:2px solid var(--accent); display:grid; place-items:center; font-size:14px; }
-  .ev .when { font-size:11.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.03em; }
-  .ev .t { font-weight:650; }
+  .ev::before { content:""; position:absolute; left:-22px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--bg); box-shadow:inset 0 0 0 2px var(--accent); }
+  .ev:last-child::before { background:var(--accent); }
+  .ev .when { font-size:12px; font-weight:600; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .ev .t { font-weight:600; } .ev .d { color:var(--muted); font-size:13px; }
 
   /* stats */
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
-  .stat .v { font-size:26px; font-weight:750; letter-spacing:-.01em; line-height:1.1; }
-  .stat .l { color:var(--muted); font-size:12.5px; display:flex; gap:6px; align-items:center; }
-  .chg { font-size:12px; font-weight:650; }
-  .chg.good { color:var(--good); } .chg.bad { color:var(--bad); } .chg.flat { color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+  .stat { padding:14px 16px; gap:4px; }
+  .stat .l { font-size:12.5px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .stat .v { font-size:26px; font-weight:650; letter-spacing:-.02em; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .stat .pill { align-self:flex-start; }
 
   /* chart */
-  .bars { display:flex; flex-direction:column; gap:7px; }
-  .bar { display:grid; grid-template-columns:minmax(70px,30%) 1fr auto; gap:10px; align-items:center; font-size:13px; }
-  .bar .lb { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .bar .tr { height:18px; background:var(--card); border-radius:6px; overflow:hidden; }
-  .bar .fl { height:100%; width:0; background:var(--accent); border-radius:6px; transition:width .6s cubic-bezier(.2,.8,.2,1); }
-  .bar.top .fl { background:var(--success); }
-  .bar .val { font-variant-numeric:tabular-nums; font-weight:600; min-width:40px; text-align:right; }
+  .bars { display:flex; flex-direction:column; gap:9px; }
+  .bar { display:grid; grid-template-columns:minmax(64px,28%) 1fr auto; gap:12px; align-items:center; font-size:13px; }
+  .bar .lb { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .tr { height:10px; background:var(--surface); border-radius:99px; overflow:hidden; }
+  .bar .fl { height:100%; width:0; border-radius:99px; background:color-mix(in srgb, var(--accent) 45%, transparent); transition:width .7s cubic-bezier(.2,.8,.2,1); }
+  .bar.top .fl { background:var(--accent); } .bar.top .lb, .bar.top .val { color:var(--fg); font-weight:600; }
+  .bar .val { font-variant-numeric:tabular-nums; color:var(--muted); min-width:44px; text-align:right; }
 
   /* callout */
-  .callout { display:flex; gap:10px; border-left:4px solid var(--c); background:var(--card); border-radius:10px; padding:11px 14px; }
-  .callout .ic { font-size:20px; }
-  .callout .ct { font-weight:700; color:var(--c); margin-bottom:2px; }
+  .callout { display:flex; gap:12px; padding:13px 16px; border-radius:12px; background:color-mix(in srgb, var(--c) 10%, transparent); }
+  .callout .ic { font-size:18px; line-height:1.35; }
+  .callout .ct { font-weight:600; color:var(--c); }
 
   /* explainer */
-  .tldr { background:var(--accent-soft); border-radius:14px; padding:12px 14px; font-size:15px; font-weight:550; display:flex; gap:10px; }
-  .tldr b { flex:none; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:.05em; margin-top:3px; }
-  .pts { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:10px; }
-  .pt { flex-direction:row; gap:10px; align-items:flex-start; }
-  .pt .t { font-weight:650; } .pt .d { color:var(--muted); font-size:13px; }
-  .extra { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
-  .extra .x { display:flex; gap:10px; font-size:13.5px; padding:10px 14px; border:1px dashed var(--line); border-radius:12px; }
-  .extra .x b { flex:none; }
+  .tldr { font-size:16px; line-height:1.45; font-weight:500; letter-spacing:-.005em; margin:4px 0 16px; }
+  .pts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px 16px; }
+  .pt { display:flex; gap:12px; align-items:flex-start; }
+  .pt .t { font-weight:600; } .pt .d { color:var(--muted); font-size:13px; }
+  .extra { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+  .extra .card { padding:12px 14px; gap:4px; font-size:13.5px; }
 
   /* quiz */
-  .q { margin-bottom:12px; } .q:last-child { margin-bottom:0; }
-  .qq { font-weight:650; margin-bottom:8px; }
+  .q + .q { margin-top:18px; }
+  .qq { font-weight:600; margin-bottom:10px; }
   .ch { display:flex; flex-direction:column; gap:6px; }
-  .ch button { all:unset; cursor:pointer; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-size:13.5px; display:flex; gap:8px; }
-  .ch button:hover:not([disabled]) { border-color:var(--accent); }
+  .ch button { all:unset; cursor:pointer; padding:10px 12px; border-radius:10px; background:var(--surface); font-size:13.5px; display:flex; gap:10px; align-items:center; transition:background .15s; }
+  .ch button:hover:not([disabled]) { background:var(--surface2); }
   .ch button:focus-visible { outline:2px solid var(--accent); }
-  .ch button .k { font-weight:700; color:var(--muted); }
-  .ch button.right { border-color:var(--good); background:color-mix(in srgb, var(--good) 14%, transparent); }
-  .ch button.wrong { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 14%, transparent); }
-  .ch button[disabled] { cursor:default; }
-  .fb { margin-top:6px; font-size:13px; }
-  .score { margin-top:10px; font-weight:700; text-align:center; padding:8px; border-radius:10px; background:var(--accent-soft); }
-  .empty { color:var(--muted); }
+  .ch .k { flex:none; width:22px; height:22px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--line); display:grid; place-items:center; font-size:11px; font-weight:650; color:var(--muted); }
+  .ch button.right { background:color-mix(in srgb, var(--good) 14%, transparent); } .ch button.right .k { background:var(--good); color:#fff; box-shadow:none; }
+  .ch button.wrong { background:color-mix(in srgb, var(--bad) 12%, transparent); } .ch button.wrong .k { background:var(--bad); color:#fff; box-shadow:none; }
+  .ch button[disabled] { cursor:default; } .ch button[disabled]:not(.right):not(.wrong) { opacity:.55; }
+  .fb { margin-top:8px; font-size:13px; color:var(--muted); } .fb b { color:var(--fg); }
+  .score { margin-top:16px; font-size:13.5px; font-weight:600; text-align:center; }
+  .empty { color:var(--faint); font-size:13px; }
 </style>
 </head>
 <body>
@@ -140,7 +151,8 @@
     return e;
   };
   const t = (tag, cls, text) => (text == null || text === "" ? null : el(tag, { className: cls, textContent: text }));
-  const ic = (s, cls = "ic") => t("span", cls, s);
+  const chip = (s) => t("span", "chip", s);
+  const pill = (text, color) => { const p = t("span", "pill", text); if (p && color) p.style.setProperty("--c", `var(--${color})`); return p; };
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
   const heading = (d) => t("h2", "", d.heading);
   const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString() : String(+n.toFixed(2)));
@@ -149,21 +161,20 @@
   const R = {
     explainer(d) {
       return [heading(d),
-        el("div", { className: "tldr" }, el("b", { textContent: "TL;DR" }), el("span", { textContent: d.tldr })),
-        el("div", { className: "pts fade-in" }, d.points.map((p) => el("div", { className: "card pt" },
-          ic(p.icon || "•"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
+        t("div", "label", "In short"), t("div", "tldr", d.tldr),
+        el("div", { className: "pts in" }, d.points.map((p) => el("div", { className: "pt" },
+          chip(p.icon || "•"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
         (d.analogy || d.example) && el("div", { className: "extra" },
-          d.analogy && el("div", { className: "x" }, el("b", { textContent: "🔁 Think of it like" }), el("span", { textContent: d.analogy })),
-          d.example && el("div", { className: "x" }, el("b", { textContent: "📌 Example" }), el("span", { textContent: d.example })))];
+          d.analogy && el("div", { className: "card" }, t("div", "label", "🔁 Think of it like"), el("div", { textContent: d.analogy })),
+          d.example && el("div", { className: "card" }, t("div", "label", "📌 Example"), el("div", { textContent: d.example })))];
     },
     cards(d) {
-      return [heading(d), el("div", { className: "grid fade-in" }, d.cards.map((c) => {
+      return [heading(d), el("div", { className: "grid in" }, d.cards.map((c) => {
         const u = safeUrl(c.url);
         const node = el(u ? "a" : "div", { className: "card" },
-          (c.icon || c.badge) && el("div", { className: "top" }, ic(c.icon) || el("span"), t("span", "badge", c.badge)),
-          t("div", "t", c.title), t("div", "s", c.subtitle), t("div", "b", c.body),
-          c.tags?.length && el("div", { className: "tags" }, c.tags.map((x) => t("span", "tag", x))),
-          u && t("div", "go", "Open ↗"));
+          (c.icon || c.badge) && el("div", { className: "top" }, chip(c.icon) || el("span"), pill(c.badge)),
+          t("div", "t", c.title), t("div", "muted sm", c.subtitle), t("div", "b", c.body),
+          (c.tags?.length || u) && el("div", { className: "meta" }, t("span", "", c.tags?.join(" · ")) || el("span"), u && t("span", "go", "Open ↗")));
         if (u) Object.assign(node, { href: u, target: "_blank", rel: "noopener noreferrer" });
         return node;
       }))];
@@ -172,20 +183,19 @@
       let sortCol = -1, asc = true;
       const tbody = el("tbody");
       const ths = [];
+      const num = (v) => parseFloat(String(v).replace(/[^0-9.\-]/g, ""));
       const draw = () => {
-        let rows = d.rows.slice();
+        const rows = d.rows.slice();
         if (sortCol >= 0) rows.sort((a, b) => {
-          const x = a[sortCol], y = b[sortCol];
-          const nx = parseFloat(String(x).replace(/[^0-9.\-]/g, "")), ny = parseFloat(String(y).replace(/[^0-9.\-]/g, ""));
-          const r = !isNaN(nx) && !isNaN(ny) ? nx - ny : String(x).localeCompare(String(y));
+          const nx = num(a[sortCol]), ny = num(b[sortCol]);
+          const r = !isNaN(nx) && !isNaN(ny) ? nx - ny : String(a[sortCol]).localeCompare(String(b[sortCol]));
           return asc ? r : -r;
         });
         tbody.replaceChildren(...rows.map((r) => el("tr", {}, r.map((v) => el("td", { textContent: v })))));
-        ths.forEach((th, i) => th.querySelector(".arr").textContent = i === sortCol ? (asc ? "▲" : "▼") : "");
+        ths.forEach((th, i) => (th.lastChild.textContent = i === sortCol ? (asc ? "↑" : "↓") : ""));
       };
       const head = el("tr", {}, d.columns.map((c, i) => {
-        const th = el("th", { title: "Click to sort", onclick: () => { asc = sortCol === i ? !asc : true; sortCol = i; draw(); } },
-          c, el("span", { className: "arr" }));
+        const th = el("th", { title: "Sort", onclick: () => { asc = sortCol === i ? !asc : true; sortCol = i; draw(); } }, c, el("span", { className: "arr" }));
         ths.push(th); return th;
       }));
       draw();
@@ -195,54 +205,59 @@
       const val = (v) => {
         const s = String(v).toLowerCase();
         if (s === "true" || s === "yes") return t("span", "yes", "✓");
-        if (s === "false" || s === "no") return t("span", "no", "✗");
-        if (s === "partial") return t("span", "part", "◐");
+        if (s === "false" || s === "no") return t("span", "no", "—");
+        if (s === "partial") return t("span", "part", "◐ Partial");
         return el("span", { textContent: v });
       };
-      const g = el("div", { className: "cmp fade-in" });
+      const g = el("div", { className: "cmp in" });
       g.style.gridTemplateColumns = `repeat(${d.options.length}, minmax(0,1fr))`;
       g.append(...d.options.map((o) => el("div", { className: "card" + (o.highlight ? " hl" : "") },
-        o.highlight && t("div", "pick", "★ Recommended"),
-        el("div", { className: "name" }, ic(o.icon), el("span", { textContent: o.name })),
-        t("div", "s", o.price),
+        el("div", { className: "head" }, chip(o.icon),
+          el("div", { style: "flex:1;min-width:0" }, t("div", "name", o.name), t("div", "price", o.price)),
+          o.highlight && pill("Best pick")),
         o.attributes.map((a) => el("div", { className: "row" }, el("span", { textContent: a.label }), val(a.value))),
         t("div", "verdict", o.verdict))));
       return [heading(d), g];
     },
     proscons(d) {
-      const col = (cls, title, items, mk) => el("div", { className: "card " + cls }, t("h3", "", title),
-        el("ul", {}, items.map((x) => el("li", {}, t("span", "mk", mk), el("span", { textContent: x })))));
-      return [heading(d), el("div", { className: "pc fade-in" }, col("p", "👍 Pros", d.pros, "+"), col("c", "👎 Cons", d.cons, "−")),
-        d.verdict && el("div", { className: "bottom" }, el("b", { textContent: "⚖️ Bottom line: " }), d.verdict)];
+      const col = (cls, title, color, items, mark) => el("div", { className: "card " + cls },
+        el("div", {}, pill(`${title} · ${items.length}`, color)),
+        el("ul", {}, items.map((x) => el("li", {}, el("i", { textContent: mark }), el("span", { textContent: x })))));
+      return [heading(d), el("div", { className: "pc in" }, col("p", "Pros", "good", d.pros, "✓"), col("c", "Cons", "bad", d.cons, "✕")),
+        d.verdict && el("div", { className: "bottom" }, t("div", "label", "Bottom line"), el("div", { textContent: d.verdict }))];
     },
     steps(d) {
       const fill = el("i");
+      const count = el("span", { className: "muted sm" });
       const items = [];
-      const update = () => { fill.style.width = `${(items.filter((x) => x.classList.contains("done")).length / items.length) * 100}%`; };
-      const list = el("ol", { className: "steps fade-in" }, d.steps.map((s, i) => {
-        const li = el("li", { className: "step", tabIndex: 0, role: "checkbox",
-          onclick: () => { li.classList.toggle("done"); li.ariaChecked = li.classList.contains("done"); update(); },
+      const update = () => {
+        const n = items.filter((x) => x.classList.contains("done")).length;
+        fill.style.width = `${(n / items.length) * 100}%`;
+        count.textContent = n === items.length ? "All done 🎉" : `${n} of ${items.length}`;
+      };
+      const list = el("ol", { className: "steps in" }, d.steps.map((s, i) => {
+        const n = el("div", { className: "n", textContent: i + 1 });
+        const li = el("li", { className: "step", tabIndex: 0, role: "checkbox", ariaChecked: "false",
+          onclick: () => { const on = li.classList.toggle("done"); li.ariaChecked = String(on); n.textContent = on ? "✓" : i + 1; update(); },
           onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); li.click(); } } },
-          el("div", { className: "n", textContent: i + 1 }),
-          el("div", {}, el("div", { className: "st" }, s.icon ? s.icon + " " : "", s.title), t("div", "sd", s.detail)),
-          t("span", "tm", s.time && "⏱ " + s.time));
+          n, el("div", {}, el("div", { className: "st" }, s.icon ? s.icon + "  " : "", s.title), t("div", "sd", s.detail)),
+          t("span", "tm", s.time));
         items.push(li); return li;
       }));
-      return [heading(d), el("div", { className: "prog", title: "Tick steps as you go" }, fill), list];
+      update();
+      return [el("div", { className: "phead" }, heading(d) || el("span"), count), el("div", { className: "prog" }, fill), list];
     },
     timeline(d) {
-      return [heading(d), el("div", { className: "tl fade-in" }, d.events.map((e) => el("div", { className: "ev" },
-        el("span", { className: "dot", textContent: e.icon || "" }),
-        t("div", "when", e.when), t("div", "t", e.title), t("div", "muted", e.detail))))];
+      return [heading(d), el("div", { className: "tl in" }, d.events.map((e) => el("div", { className: "ev" },
+        t("div", "when", e.when), el("div", { className: "t" }, e.icon ? e.icon + "  " : "", e.title), t("div", "d", e.detail))))];
     },
     stats(d) {
-      const arrow = { up: "▲", down: "▼", flat: "▬" };
-      return [heading(d), el("div", { className: "stats fade-in" }, d.stats.map((s) => {
-        const good = s.trend === "flat" || !s.trend ? "flat" : (s.trend === (s.good || "up") ? "good" : "bad");
+      const arrow = { up: "↑", down: "↓", flat: "→" };
+      return [heading(d), el("div", { className: "stats in" }, d.stats.map((s) => {
+        const tone = !s.trend || s.trend === "flat" ? "muted" : s.trend === (s.good || "up") ? "good" : "bad";
+        const chg = (s.change || s.trend) ? pill(`${s.trend ? arrow[s.trend] + " " : ""}${s.change || ""}`.trim(), tone) : null;
         return el("div", { className: "card stat" },
-          el("div", { className: "l" }, s.icon ? ic(s.icon, "") : null, el("span", { textContent: s.label })),
-          t("div", "v", s.value),
-          (s.change || s.trend) && el("div", { className: "chg " + good }, (s.trend ? arrow[s.trend] + " " : "") + (s.change || "")));
+          el("div", { className: "l" }, s.icon || null, el("span", { textContent: s.label })), t("div", "v", s.value), chg);
       }))];
     },
     chart(d) {
@@ -254,16 +269,15 @@
         fills.push([fl, (Math.abs(b.value) / max) * 100]);
         return el("div", { className: "bar" + (b.value === top ? " top" : "") },
           el("span", { className: "lb", title: b.label, textContent: (b.icon ? b.icon + " " : "") + b.label }),
-          el("div", { className: "tr" }, fl),
-          t("span", "val", fmt(b.value) + (d.unit || "")));
+          el("div", { className: "tr" }, fl), t("span", "val", fmt(b.value) + (d.unit || "")));
       });
-      later(() => fills.forEach(([f, w]) => (f.style.width = w + "%")));
+      later(() => fills.forEach(([f, w]) => (f.style.width = Math.max(w, 1.5) + "%")));
       return [heading(d), el("div", { className: "bars" }, rows), t("div", "cap", d.caption)];
     },
     callout(d) {
-      const kinds = { info: "ℹ️", warning: "⚠️", tip: "💡", success: "✅", fact: "🤓" };
+      const kinds = { info: "ℹ️", warning: "⚠️", tip: "💡", success: "✅", fact: "✨" };
       const kind = kinds[d.kind] ? d.kind : "info";
-      const n = el("div", { className: "callout" }, ic(d.icon || kinds[kind]),
+      const n = el("div", { className: "callout" }, t("span", "ic", d.icon || kinds[kind]),
         el("div", {}, t("div", "ct", d.heading), el("div", { textContent: d.body })));
       n.style.setProperty("--c", `var(--${kind})`);
       return [n];
@@ -278,17 +292,17 @@
             btns.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); });
             const ok = ci === q.answer;
             if (!ok) btns[ci].classList.add("wrong");
-            fb.replaceChildren(el("b", { textContent: ok ? "✅ Correct! " : "❌ Not quite. " }), q.explain || "");
+            fb.replaceChildren(el("b", { textContent: ok ? "Correct. " : "Not quite. " }), q.explain || "");
             answered++; if (ok) right++;
             if (answered === d.questions.length) {
               const pct = right / answered;
-              score.textContent = `${pct === 1 ? "🏆" : pct >= .5 ? "👏" : "📚"} You got ${right} / ${answered}`;
+              score.textContent = `${pct === 1 ? "🏆" : pct >= .5 ? "👏" : "📚"}  ${right} of ${answered} correct`;
               score.hidden = false;
             }
           } }, t("span", "k", String.fromCharCode(65 + ci)), el("span", { textContent: c })));
-        return el("div", { className: "q card" }, t("div", "qq", `${qi + 1}. ${q.question}`), el("div", { className: "ch" }, btns), fb);
+        return el("div", { className: "q" }, t("div", "qq", (d.questions.length > 1 ? `${qi + 1}. ` : "") + q.question), el("div", { className: "ch" }, btns), fb);
       });
-      return [heading(d) || t("h2", "", "🧠 Quick check"), el("div", { className: "fade-in" }, qs), score];
+      return [heading(d) || t("h2", "", "🧠 Quick check"), el("div", { className: "in" }, qs), score];
     },
   };
 
@@ -300,9 +314,14 @@
     catch (e) { root.textContent = res?.content?.[0]?.text ?? "Could not render."; console.error(e); }
   };
 
-  const app = new App({ name: "Claude Blocks", version: "0.2.0" });
+  // Follow the host's light/dark theme when it tells us; otherwise prefers-color-scheme applies.
+  const applyTheme = (ctx) => { const th = ctx?.theme; if (th === "light" || th === "dark") document.documentElement.dataset.theme = th; };
+
+  const app = new App({ name: "Claude Blocks", version: "0.3.0" });
   app.ontoolresult = render;
+  app.onhostcontextchanged = applyTheme;
   await app.connect();
+  try { applyTheme(app.getHostContext?.()); } catch {}
 </script>
 </body>
 </html>

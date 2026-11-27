@@ -196,7 +196,7 @@ const blocks = {
 };
 
 export function buildServer() {
-  const server = new McpServer({ name: 'claude-blocks', version: '0.2.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'claude-blocks', version: '0.3.0' }, { instructions: INSTRUCTIONS });
 
   for (const [name, def] of Object.entries(blocks)) {
     registerAppTool(
