@@ -49,6 +49,14 @@ for (const [name, args] of Object.entries(calls)) {
 const tbl = await client.callTool({ name: 'show_table', arguments: calls.show_table });
 assert.deepEqual(tbl.structuredContent.rows, [['a', '1'], ['b', '2']]); // numbers coerced to strings
 
+// 3b. emoji are stripped, unknown icons dropped, real icons kept, icon map injected
+const em = await client.callTool({ name: 'show_cards', arguments: { heading: '🚀 Launch © plan', cards: [{ title: '✅ Done ✓', icon: '🔥' }, { title: 'B', icon: 'bolt' }] } });
+assert.equal(em.structuredContent.heading, 'Launch © plan');
+assert.equal(em.structuredContent.cards[0].title, 'Done ✓');
+assert.equal(em.structuredContent.cards[0].icon, undefined);
+assert.equal(em.structuredContent.cards[1].icon, 'bolt');
+assert.ok(!res.contents[0].text.includes('__ICONS__') && res.contents[0].text.includes('"bolt"'));
+
 // 4. bad input rejected (non-http url, too few options)
 for (const [name, args] of [
   ['show_cards', { cards: [{ title: 'x', url: 'javascript:alert(1)' }] }],

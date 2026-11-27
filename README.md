@@ -5,19 +5,21 @@ Claude calls a tool, and the chat renders a card grid, sortable table, compariso
 
 | Tool | Renders |
 |---|---|
-| `show_explainer` | TL;DR + key points with icons + analogy + example |
+| `show_explainer` | One-line summary + key points + analogy + example |
 | `show_cards` | Grid of cards: icon, title, subtitle, blurb, badge, tags, link |
-| `show_compare` | 2-4 options side by side, ✓ ✗ ◐ values, recommended pick |
+| `show_compare` | 2-4 options side by side, yes/no/partial values, recommended pick |
 | `show_proscons` | Pros vs cons with a bottom-line verdict |
-| `show_steps` | Tickable steps with progress bar and time estimates |
+| `show_steps` | Tickable steps with progress count and time estimates |
 | `show_timeline` | Vertical timeline of dated events |
-| `show_stats` | Big-number tiles with colored trend arrows |
+| `show_stats` | Big-number tiles with trend arrows |
 | `show_chart` | Animated horizontal bar chart |
 | `show_table` | Sortable table (click a header) |
-| `show_callout` | info / warning / tip / success / fact box |
+| `show_callout` | info / warning / tip / success / fact note |
 | `show_quiz` | Clickable multiple-choice quiz with explanations and score |
 
 The server sends a usage guide in its MCP `instructions`, so Claude knows which block to pick without any extra setup.
+
+Icons are a built-in set of line icons (`icons.mjs`); tools take an icon *name* such as `bolt` or `shield`. Emoji are stripped from all block content so the output stays clean.
 
 Light and dark mode supported. Clients without MCP Apps support get a plain-text fallback.
 

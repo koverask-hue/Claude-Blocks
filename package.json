@@ -1,6 +1,6 @@
 {
   "name": "claude-blocks",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Rich response blocks (cards, tables, comparisons, steps, callouts) for Claude via MCP Apps",
   "type": "module",
   "main": "server.mjs",

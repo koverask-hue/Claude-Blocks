@@ -6,15 +6,24 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { z } from 'zod';
+import { ICONS, ICON_NAMES } from './icons.mjs';
 
 const UI_URI = 'ui://claude-blocks/view';
-const UI_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'ui.html'), 'utf8');
+const UI_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'ui.html'), 'utf8').replace('__ICONS__', JSON.stringify(ICONS));
 
 const cell = z.union([z.string(), z.number()]).transform(String);
 const link = z.string().url().refine((u) => /^https?:\/\//i.test(u), 'http(s) only').optional();
-const icon = z.string().max(8).optional().describe('ONE emoji that fits the item, e.g. "🚀" "💰" "🛡️" "⏱️". Use icons generously; they make blocks scannable.');
-const heading = z.string().optional().describe('Short title shown above the block, may start with an emoji');
-const opt = (s) => (s ? ` ${s}` : '');
+// Unknown icon names are dropped instead of failing the call.
+const icon = z.string().optional().transform((v) => (v && ICONS[v] ? v : undefined))
+  .describe('Line-icon name from the server instructions list, e.g. "bolt", "shield", "clock". Not an emoji.');
+const heading = z.string().optional().describe('Short plain title shown above the block. No emoji.');
+
+// Blocks never show emoji: strip pictographs from every string the model sends.
+// Keeps typographic symbols (© ® ™ ↔ ★) that Unicode also tags as pictographic.
+const EMOJI = /(?![\u00A9\u00AE\u2122\u2194\u2605])\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F\u20E3]/gu;
+const clean = (v) => typeof v === 'string' ? v.replace(EMOJI, '').replace(/\s{2,}/g, ' ').trim()
+  : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
 
 // Sent to the model when it connects: the "how to use this server" guide.
 export const INSTRUCTIONS = `claude-blocks renders rich visual blocks in the chat. Use them to make answers easier to scan and understand, the way a great teacher uses a whiteboard.
@@ -33,7 +42,8 @@ WHEN TO USE A BLOCK (pick the best fit, not every block):
 - After teaching something, to check understanding or when asked to quiz -> show_quiz.
 
 STYLE:
-- Always add a fitting emoji "icon" to items and a short emoji-led heading. Prefer concrete emojis (🔋 battery, 💸 cost, 🧠 learning) over generic ones.
+- No emoji anywhere in blocks (they are stripped). Use the "icon" field with a line-icon name instead, where it helps scanning. Pick the most literal match; skip the icon if nothing fits. Available icons: ${ICON_NAMES.join(', ')}.
+- Headings are short and plain, sentence case (e.g. "How batteries work", "Pro vs Max").
 - Keep text in blocks short: titles 1-5 words, details 1-2 sentences. Plain words, no jargon unless explained.
 - Write 1-2 sentences of normal prose before the block to frame it, and optionally a one-line takeaway after. Never repeat the block's content in prose.
 - A long answer may combine 2-3 different blocks (e.g. explainer -> steps -> callout) with a sentence between them. Do not stack the same block type twice.
@@ -45,7 +55,7 @@ const blocks = {
   show_explainer: {
     title: 'Explainer',
     description:
-      'Teach a concept simply: a one-sentence TL;DR, 2-6 key points each with an emoji icon, an optional everyday analogy, and an optional "example". Best block for "what is", "how does it work", "explain like I\'m 5".',
+      'Teach a concept simply: a one-sentence TL;DR, 2-6 key points each with a line icon, an optional everyday analogy, and an optional "example". Best block for "what is", "how does it work", "explain like I\'m 5".',
     inputSchema: {
       heading,
       tldr: z.string().describe('The whole idea in one plain sentence'),
@@ -53,12 +63,12 @@ const blocks = {
       analogy: z.string().optional().describe('"It\'s like..." comparison to everyday life'),
       example: z.string().optional().describe('Short concrete example'),
     },
-    text: (a) => `TL;DR: ${a.tldr}\n` + a.points.map((p) => `-${opt(p.icon)} ${p.title}${p.detail ? `: ${p.detail}` : ''}`).join('\n') + (a.analogy ? `\nAnalogy: ${a.analogy}` : '') + (a.example ? `\nExample: ${a.example}` : ''),
+    text: (a) => `TL;DR: ${a.tldr}\n` + a.points.map((p) => `- ${p.title}${p.detail ? `: ${p.detail}` : ''}`).join('\n') + (a.analogy ? `\nAnalogy: ${a.analogy}` : '') + (a.example ? `\nExample: ${a.example}` : ''),
   },
   show_cards: {
     title: 'Cards',
     description:
-      'Render 1-12 items as a visual card grid (places, products, options, articles, people, ideas). Each card: emoji icon, title, subtitle, short blurb, optional badge, tags and link.',
+      'Render 1-12 items as a visual card grid (places, products, options, articles, people, ideas). Each card: icon, title, subtitle, short blurb, optional badge, tags and link.',
     inputSchema: {
       heading,
       cards: z
@@ -76,7 +86,7 @@ const blocks = {
         .min(1)
         .max(12),
     },
-    text: (a) => `${a.heading ?? 'Cards'}:\n` + a.cards.map((c) => `-${opt(c.icon)} ${c.title}${c.subtitle ? ` (${c.subtitle})` : ''}${c.body ? `: ${c.body}` : ''}`).join('\n'),
+    text: (a) => `${a.heading ?? 'Cards'}:\n` + a.cards.map((c) => `- ${c.title}${c.subtitle ? ` (${c.subtitle})` : ''}${c.body ? `: ${c.body}` : ''}`).join('\n'),
   },
   show_compare: {
     title: 'Comparison',
@@ -114,7 +124,7 @@ const blocks = {
   show_steps: {
     title: 'Steps',
     description:
-      'Numbered, tickable step-by-step walkthrough (2-10 steps) for how-tos, setups, recipes, plans. Each step: short imperative title, optional emoji icon, optional detail and time estimate.',
+      'Numbered, tickable step-by-step walkthrough (2-10 steps) for how-tos, setups, recipes, plans. Each step: short imperative title, optional icon, optional detail and time estimate.',
     inputSchema: {
       heading,
       steps: z.array(z.object({ icon, title: z.string(), detail: z.string().optional(), time: z.string().optional().describe('e.g. "5 min"') })).min(2).max(10),
@@ -123,7 +133,7 @@ const blocks = {
   },
   show_timeline: {
     title: 'Timeline',
-    description: 'Vertical timeline of 2-12 dated events or phases (history, roadmap, schedule, life of a process). Each: when, title, optional detail and emoji icon.',
+    description: 'Vertical timeline of 2-12 dated events or phases (history, roadmap, schedule, life of a process). Each: when, title, optional detail and icon.',
     inputSchema: {
       heading,
       events: z.array(z.object({ when: z.string(), icon, title: z.string(), detail: z.string().optional() })).min(2).max(12),
@@ -132,7 +142,7 @@ const blocks = {
   },
   show_stats: {
     title: 'Stats',
-    description: '2-6 big-number tiles for key metrics or facts. Each: label, value, optional emoji icon, optional change text and trend (up/down/flat) shown as a colored arrow.',
+    description: '2-6 big-number tiles for key metrics or facts. Each: label, value, optional icon, optional change text and trend (up/down/flat) shown as a colored arrow.',
     inputSchema: {
       heading,
       stats: z.array(z.object({
@@ -159,7 +169,7 @@ const blocks = {
   },
   show_table: {
     title: 'Table',
-    description: 'Sortable table for 3+ rows with 2+ columns of comparable data. Each row is an array of cell values in column order. Cells may contain ✓ ✗ or emoji.',
+    description: 'Sortable table for 3+ rows with 2+ columns of comparable data. Each row is an array of cell values in column order. Use plain text in cells (✓ and ✗ are fine).',
     inputSchema: {
       heading,
       columns: z.array(z.string()).min(2).max(8),
@@ -170,7 +180,7 @@ const blocks = {
   },
   show_callout: {
     title: 'Callout',
-    description: 'Highlighted box for ONE key takeaway, warning, tip, success note or fun fact. Do not use for ordinary prose.',
+    description: 'Highlighted box for ONE key takeaway, warning, tip, success note or notable fact. Do not use for ordinary prose.',
     inputSchema: {
       kind: z.enum(['info', 'warning', 'tip', 'success', 'fact']).default('info'),
       icon,
@@ -196,7 +206,7 @@ const blocks = {
 };
 
 export function buildServer() {
-  const server = new McpServer({ name: 'claude-blocks', version: '0.3.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'claude-blocks', version: '0.4.0' }, { instructions: INSTRUCTIONS });
 
   for (const [name, def] of Object.entries(blocks)) {
     registerAppTool(
@@ -209,10 +219,13 @@ export function buildServer() {
         annotations: { readOnlyHint: true, openWorldHint: false },
         _meta: { ui: { resourceUri: UI_URI } },
       },
-      async (args) => ({
-        content: [{ type: 'text', text: def.text(args) }],
-        structuredContent: { block: name.replace('show_', ''), ...args },
-      }),
+      async (raw) => {
+        const args = clean(raw);
+        return {
+          content: [{ type: 'text', text: def.text(args) }],
+          structuredContent: { block: name.replace('show_', ''), ...args },
+        };
+      },
     );
   }
 
