@@ -19,6 +19,10 @@ Requires the `claude-blocks` MCP connector. If its tools are not available, fall
 | Numbers across categories | `show_chart` |
 | 3+ rows of raw data | `show_table` |
 | ONE warning / tip / fun fact | `show_callout` |
+| Numbers over time, shares, relationships | `show_chart` (line/area/column/pie/donut/scatter) |
+| Processes, flows, relationships, plans | `show_diagram` |
+| Formulas and equations | `show_formula` |
+| Things to SEE (animals, places, anatomy, art) | `show_images` or `image` on cards/explainer/timeline |
 | Check understanding after teaching | `show_quiz` |
 
 Rules:

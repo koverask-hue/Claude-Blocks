@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { buildServer, createHttpApp, loadConfig } from './server.mjs';
+import { resolveImage, allowedImageUrl } from './images.mjs';
 
 const server = buildServer();
 const client = new Client({ name: 'test', version: '1.0.0' });
@@ -15,7 +16,7 @@ await Promise.all([server.connect(a), client.connect(b)]);
 // 1. tools advertise the UI
 const { tools } = await client.listTools();
 const names = tools.map((t) => t.name).sort();
-assert.deepEqual(names, ['show_callout', 'show_cards', 'show_chart', 'show_compare', 'show_explainer', 'show_proscons', 'show_quiz', 'show_stats', 'show_steps', 'show_table', 'show_timeline']);
+assert.deepEqual(names, ['show_callout', 'show_cards', 'show_chart', 'show_compare', 'show_diagram', 'show_explainer', 'show_formula', 'show_images', 'show_proscons', 'show_quiz', 'show_stats', 'show_steps', 'show_table', 'show_timeline']);
 assert.match(client.getInstructions() ?? '', /WHEN TO USE A BLOCK/);
 for (const t of tools) assert.equal(t._meta?.ui?.resourceUri, 'ui://claude-blocks/view', t.name);
 
@@ -39,6 +40,9 @@ const calls = {
   show_stats: { stats: [{ label: 'Users', value: 1200, trend: 'up', change: '+5%' }] },
   show_chart: { unit: '%', bars: [{ label: 'a', value: 10 }, { label: 'b', value: 20.5 }] },
   show_quiz: { questions: [{ question: 'q?', choices: ['a', 'b'], answer: 1, explain: 'e' }] },
+  show_diagram: { code: 'flowchart LR\n  A["Idea"] --> B["Ship"]' },
+  show_formula: { name: 'Newton', formula: 'F = m \\cdot a', variables: [{ symbol: 'F', meaning: 'force', unit: 'N' }] },
+  show_images: { images: [{ image: 'https://upload.wikimedia.org/x.jpg', caption: 'c' }] },
 };
 for (const [name, args] of Object.entries(calls)) {
   const r = await client.callTool({ name, arguments: args });
@@ -65,6 +69,34 @@ assert.equal(lg.structuredContent.options[0].logo.title, 'NVIDIA');
 assert.match(lg.structuredContent.options[0].logo.hex, /^[0-9A-F]{6}$/i);
 assert.ok(lg.structuredContent.options[0].logo.path.length > 20);
 assert.equal(lg.structuredContent.options[1].logo, undefined);
+
+// 3d. charts, diagrams, formulas, images
+const line = await client.callTool({ name: 'show_chart', arguments: { type: 'line', labels: ['2023', 2024], series: [{ name: 'A', values: [1, 2] }, { name: 'B', values: [3, 4] }] } });
+assert.ok(!line.isError, JSON.stringify(line.content));
+assert.deepEqual(line.structuredContent.labels, ['2023', '2024']);
+const mism = await client.callTool({ name: 'show_chart', arguments: { type: 'column', labels: ['a', 'b'], series: [{ name: 'A', values: [1] }] } });
+assert.ok(mism.isError && /1 values but there are 2 labels/.test(mism.content[0].text));
+assert.ok((await client.callTool({ name: 'show_chart', arguments: { type: 'scatter', points: [{ x: 1, y: 2 }, { x: 2, y: 3 }] } })).structuredContent.points);
+assert.ok((await client.callTool({ name: 'show_diagram', arguments: { code: 'flowchart LR\n A-->B\n click A "https://x"' } })).isError);
+const dg = await client.callTool({ name: 'show_diagram', arguments: calls.show_diagram });
+assert.equal(dg.structuredContent.code, calls.show_diagram.code); // newlines/indent preserved
+const fx = await client.callTool({ name: 'show_formula', arguments: calls.show_formula });
+assert.equal(fx.structuredContent.formula, 'F = m \\cdot a');
+const im = await client.callTool({ name: 'show_images', arguments: { images: [{ image: 'https://upload.wikimedia.org/a.jpg' }, { image: 'https://evil.example.com/b.jpg' }] } });
+assert.equal(im.structuredContent.images.length, 1);
+assert.equal(im.structuredContent.images[0].image.src, 'https://upload.wikimedia.org/a.jpg');
+assert.ok((await client.callTool({ name: 'show_images', arguments: { images: [{ image: 'http://upload.wikimedia.org/a.jpg' }] } })).isError);
+assert.ok(allowedImageUrl('https://thumb.wikimedia.org/x.jpg') && !allowedImageUrl('https://wikimedia.org.evil.com/x.jpg'));
+// subject lookup via Wikipedia (mocked fetch)
+const fakeFetch = async (url) => {
+  assert.equal(new URL(url).hostname, 'en.wikipedia.org');
+  return { ok: true, json: async () => ({ query: { pages: [{ index: 1, title: 'Saturn', fullurl: 'https://en.wikipedia.org/wiki/Saturn',
+    thumbnail: { source: 'https://thumb.wikimedia.org/s.jpg?utm_source=x&w=1' } }] } }) };
+};
+const sat = await resolveImage('Saturn planet test', { fetchImpl: fakeFetch });
+assert.deepEqual(sat, { src: 'https://thumb.wikimedia.org/s.jpg?w=1', alt: 'Saturn', credit: 'Wikipedia', href: 'https://en.wikipedia.org/wiki/Saturn' });
+assert.equal(await resolveImage('nothing here test', { fetchImpl: async () => ({ ok: true, json: async () => ({}) }) }), undefined);
+assert.equal(await resolveImage('offline test', { fetchImpl: async () => { throw new Error('down'); } }), undefined);
 
 // 4. bad input rejected (non-http url, too few options)
 for (const [name, args] of [

@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Claude Blocks</title>
 <style>
@@ -9,16 +10,19 @@
     --fg:#1f1e1d; --muted:#6b6a66; --faint:#9c9a94; --bg:#ffffff; --surface:#f7f6f3;
     --line:#e7e5df; --line-strong:#d6d3cb;
     --accent:#c6613f; --good:#3d8a5a; --bad:#c2513b; --warning:#b3741c; --info:#3a6fa8; --tip:#3d8a5a; --success:#3d8a5a; --fact:#6f5aa6;
+    --c1:#c6613f; --c2:#3a6fa8; --c3:#3d8a5a; --c4:#8a6bbf; --c5:#c99a2e; --c6:#4a9a9a;
   }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
     --fg:#eceae4; --muted:#a3a19a; --faint:#77756f; --bg:#262624; --surface:#2c2c2a;
     --line:#3a3936; --line-strong:#4a4945;
     --accent:#d97757; --good:#73b78b; --bad:#e2806d; --warning:#d9a24e; --info:#7ea9db; --tip:#73b78b; --success:#73b78b; --fact:#a993d6;
+    --c1:#d97757; --c2:#7ea9db; --c3:#73b78b; --c4:#a993d6; --c5:#d9b25e; --c6:#6fc0c0;
   } }
   :root[data-theme="dark"] {
     --fg:#eceae4; --muted:#a3a19a; --faint:#77756f; --bg:#262624; --surface:#2c2c2a;
     --line:#3a3936; --line-strong:#4a4945;
     --accent:#d97757; --good:#73b78b; --bad:#e2806d; --warning:#d9a24e; --info:#7ea9db; --tip:#73b78b; --success:#73b78b; --fact:#a993d6;
+    --c1:#d97757; --c2:#7ea9db; --c3:#73b78b; --c4:#a993d6; --c5:#d9b25e; --c6:#6fc0c0;
   }
   * { box-sizing:border-box; }
   body { margin:0; padding:1px; font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:transparent; -webkit-font-smoothing:antialiased; }
@@ -124,6 +128,60 @@
   .bar.top .fl { background:var(--accent); } .bar.top .lb { color:var(--fg); }
   .bar .val { font-variant-numeric:tabular-nums; color:var(--muted); min-width:44px; text-align:right; font-size:12.5px; }
 
+  /* images */
+  .pic { margin:0; position:relative; border-radius:10px; overflow:hidden; background:var(--surface); }
+  .pic img { display:block; width:100%; height:100%; object-fit:cover; }
+  .credit { position:absolute; right:6px; bottom:6px; font-size:10.5px; padding:1px 6px; border-radius:4px; background:rgba(0,0,0,.55); color:#fff; text-decoration:none; }
+  .card .cimg { margin:-14px -16px 12px; border-radius:11px 11px 0 0; aspect-ratio:16/10; }
+  .exwrap { display:grid; grid-template-columns:1fr 200px; gap:18px; align-items:start; margin-bottom:14px; }
+  .exwrap .tldr { margin:0; } .exwrap .pic { aspect-ratio:4/3; }
+  @media (max-width:520px) { .exwrap { grid-template-columns:1fr; } }
+  .ev .evimg { grid-column:2; width:min(240px,100%); aspect-ratio:16/10; margin-top:6px; }
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; }
+  .gal .pic { aspect-ratio:4/3; }
+  .gal .gi.hero { grid-column:1/-1; } .gal .gi.hero .pic { aspect-ratio:16/9; }
+  .gal .gi.hero .pic img, .gal.single .pic img { object-fit:contain; }
+  .gal.single { grid-template-columns:1fr; } .gal.single .pic { aspect-ratio:auto; max-height:420px; }
+  .gal.single .pic img { max-height:420px; }
+  .gi .cap { margin-top:6px; }
+
+  /* charts */
+  .cw { position:relative; }
+  .cw svg { display:block; overflow:visible; }
+  .cw text { fill:var(--faint); font-size:11px; font-variant-numeric:tabular-nums; }
+  .cw .ttl { fill:var(--muted); font-size:11.5px; }
+  .cw .grid line { stroke:var(--line); }
+  .cw .base { stroke:var(--line-strong); }
+  .cw .hit { fill:transparent; cursor:crosshair; }
+  .cw .guide { stroke:var(--line-strong); stroke-dasharray:3 3; }
+  .cw .slice { stroke:var(--bg); stroke-width:2; transition:opacity .15s; cursor:default; }
+  .cw .slice.dim { opacity:.35; }
+  .tip { position:absolute; top:0; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line-strong); border-radius:8px; padding:6px 9px; font-size:12px; pointer-events:none; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.08); z-index:2; }
+  .tip .tl { font-weight:600; margin-bottom:2px; }
+  .tip .tr { display:flex; align-items:center; gap:6px; } .tip .tv { margin-left:auto; padding-left:12px; font-variant-numeric:tabular-nums; }
+  .sw { width:8px; height:8px; border-radius:2px; flex:none; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .pie { display:flex; flex-wrap:wrap; align-items:center; gap:18px 28px; }
+  .pie .cw { width:200px; flex:none; }
+  .plist { flex:1; min-width:180px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  .plist .pr { display:flex; align-items:center; gap:8px; } .plist .pv { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .plist .pr > .pp:nth-child(3) { margin-left:auto; }
+  .plist .pp { color:var(--faint); width:44px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* diagram & formula */
+  .dg { overflow-x:auto; padding:16px; }
+  .dg svg { display:block; max-width:100%; height:auto; margin:0 auto; }
+  pre.code { margin:8px 0 0; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); white-space:pre-wrap; }
+  .fxbox { display:flex; flex-direction:column; gap:10px; }
+  .fx { font-size:20px; overflow-x:auto; padding:6px 0; }
+  .fx .katex-display { margin:0; }
+  .fxv { display:flex; flex-direction:column; border-top:1px solid var(--line); }
+  .fxv .vr { display:grid; grid-template-columns:60px 1fr auto; gap:12px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .fxv .vr:last-child { border-bottom:0; }
+  .fxv .sym { font-size:15px; }
+  .fxbox .note { margin-top:0; }
+
   /* callout */
   .callout { display:flex; gap:11px; padding:12px 16px; border-radius:12px; background:var(--surface); border:1px solid var(--line); }
   .callout > svg.i { color:var(--c); margin-top:2px; }
@@ -204,10 +262,57 @@
   const heading = (d) => t("h2", "", d.heading);
   const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString() : String(+n.toFixed(2)));
   const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+  const once = (fn) => { let p; return () => (p ??= fn()); };
+
+  // Real images (resolved server-side to allowed hosts). Hidden if they fail to load.
+  const pic = (im, cls = "") => {
+    const src = safeUrl(im?.src);
+    if (!src) return null;
+    const img = el("img", { src, alt: im.alt || "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer" });
+    const href = safeUrl(im.href);
+    const fig = el("figure", { className: "pic " + cls }, img,
+      im.credit && href && el("a", { className: "credit", href, target: "_blank", rel: "noopener noreferrer", textContent: im.credit }));
+    img.onerror = () => fig.remove();
+    return fig;
+  };
+
+  // Lazy libraries (only loaded when a block needs them).
+  const loadMermaid = once(() => import("https://unpkg.com/mermaid@11.4.1/dist/mermaid.esm.min.mjs").then((m) => m.default));
+  const loadKatex = once(() => {
+    document.head.append(el("link", { rel: "stylesheet", href: "https://unpkg.com/katex@0.16.11/dist/katex.min.css" }));
+    return import("https://unpkg.com/katex@0.16.11/dist/katex.mjs").then((m) => m.default);
+  });
+
+  // ---- SVG charts ----
+  const sv = (tag, attrs = {}, ...kids) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v);
+    for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k);
+    return e;
+  };
+  const col = (i) => `var(--c${(i % 6) + 1})`;
+  const niceTicks = (lo, hi, n = 5) => {
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), e = raw / mag;
+    const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+    const out = [];
+    for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) out.push(+v.toFixed(10));
+    return out;
+  };
+  const short = (n) => { const a = Math.abs(n); return a >= 1e9 ? +(n / 1e9).toFixed(1) + "B" : a >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : a >= 1e4 ? +(n / 1e3).toFixed(1) + "k" : String(+n.toFixed(2)); };
+  const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + "…" : String(s));
+  const tipRows = (title, rows) => [t("div", "tl", title), ...rows.map(([c, name, val]) =>
+    el("div", { className: "tr" }, el("span", { className: "sw", style: `background:${c}` }), name && el("span", { textContent: name }), el("span", { className: "tv", textContent: val })))];
+  // Redraw at the container's real width so text stays crisp at any size.
+  const responsive = (wrap, draw) => {
+    let w = 0;
+    new ResizeObserver(([e]) => { const nw = Math.round(e.contentRect.width); if (nw && nw !== w) { w = nw; draw(w); } }).observe(wrap);
+  };
+
 
   const R = {
     explainer(d) {
-      return [heading(d), t("div", "tldr", d.tldr),
+      return [heading(d), d.image ? el("div", { className: "exwrap" }, t("div", "tldr", d.tldr), pic(d.image)) : t("div", "tldr", d.tldr),
         el("div", { className: "pts" }, d.points.map((p) => el("div", { className: "pt" },
           mark(p, true, "arrow-right"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
         (d.analogy || d.example) && el("div", { className: "extra" },
@@ -218,6 +323,7 @@
       return [heading(d), el("div", { className: "grid" }, d.cards.map((c) => {
         const u = safeUrl(c.url);
         const node = el(u ? "a" : "div", { className: "card box" },
+          c.image && pic(c.image, "cimg"),
           (c.icon || c.logo || c.badge) && el("div", { className: "top" }, mark(c, true) || el("span"), t("span", "tag", c.badge)),
           t("div", "t", c.title), t("div", "muted sm", c.subtitle), t("div", "b", c.body),
           (c.tags?.length || u) && el("div", { className: "foot" }, t("span", "", c.tags?.join(" · ")) || el("span"), u && svg("external")));
@@ -293,7 +399,7 @@
     },
     timeline(d) {
       return [heading(d), el("div", { className: "tl" }, d.events.map((e) => el("div", { className: "ev" },
-        t("div", "when", e.when), el("div", { className: "t inl" }, mark(e, false), el("span", { textContent: e.title })), t("div", "d", e.detail))))];
+        t("div", "when", e.when), el("div", { className: "t inl" }, mark(e, false), el("span", { textContent: e.title })), t("div", "d", e.detail), e.image && pic(e.image, "evimg"))))];
     },
     stats(d) {
       const arrow = { up: "arrow-up", down: "arrow-down", flat: "arrow-right" };
@@ -304,7 +410,7 @@
           (s.change || s.trend) && el("div", { className: "c " + tone }, svg(arrow[s.trend]), s.change || ""));
       }))];
     },
-    chart(d) {
+    hbars(d) {
       const max = Math.max(...d.bars.map((b) => Math.abs(b.value)), 1e-9);
       const top = Math.max(...d.bars.map((b) => b.value));
       const fills = [];
@@ -317,6 +423,160 @@
       });
       later(() => fills.forEach(([f, w]) => (f.style.width = Math.max(w, 1.5) + "%")));
       return [heading(d), el("div", { className: "bars" }, rows), t("div", "cap", d.caption)];
+    },
+    chart(d) {
+      const type = d.type || "bar";
+      const u = d.unit || "";
+      const labels = d.labels || d.bars?.map((b) => b.label) || [];
+      const series = d.series || (d.bars ? [{ name: "", values: d.bars.map((b) => b.value) }] : []);
+      if (type === "bar" && series.length <= 1 && type !== "scatter")
+        return R.hbars({ ...d, bars: d.bars || labels.map((l, i) => ({ label: l, value: series[0].values[i] })) });
+
+      const tip = el("div", { className: "tip", hidden: true });
+      const wrap = el("div", { className: "cw" }, tip);
+      const show = (x, kids) => { tip.replaceChildren(...kids); tip.hidden = false; tip.style.left = `${Math.min(Math.max(x, 70), wrap.clientWidth - 70)}px`; };
+      const hide = () => { tip.hidden = true; };
+
+      if (type === "pie" || type === "donut") {
+        const vals = series[0].values.map((v) => Math.max(0, v)), total = vals.reduce((a, b) => a + b, 0) || 1;
+        const S = 200, c = S / 2, r = 96, ri = type === "donut" ? 60 : 0;
+        const pt = (a, rr) => [c + rr * Math.cos(a), c + rr * Math.sin(a)];
+        let a0 = -Math.PI / 2;
+        const slices = vals.map((v, i) => {
+          const a1 = a0 + Math.min((v / total) * Math.PI * 2, Math.PI * 2 - 1e-4), big = a1 - a0 > Math.PI ? 1 : 0;
+          const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+          const dd = ri ? (() => { const [x2, y2] = pt(a1, ri), [x3, y3] = pt(a0, ri); return `M${x0},${y0}A${r},${r} 0 ${big} 1 ${x1},${y1}L${x2},${y2}A${ri},${ri} 0 ${big} 0 ${x3},${y3}Z`; })()
+            : `M${c},${c}L${x0},${y0}A${r},${r} 0 ${big} 1 ${x1},${y1}Z`;
+          const mid = (a0 + a1) / 2; a0 = a1;
+          return sv("path", { d: dd, fill: col(i), class: "slice", "data-mid": mid });
+        });
+        const svgEl = sv("svg", { viewBox: `0 0 ${S} ${S}`, width: "100%", role: "img", "aria-label": d.heading || "Pie chart" }, slices,
+          ri && u !== "%" ? [sv("text", { x: c, y: c - 2, "text-anchor": "middle", style: "fill:var(--fg);font-size:18px;font-weight:600" }, short(total) + u),
+                sv("text", { x: c, y: c + 15, "text-anchor": "middle" }, "total")] : null);
+        wrap.prepend(svgEl);
+        const focus = (i) => slices.forEach((s, j) => s.classList.toggle("dim", i != null && j !== i));
+        slices.forEach((s, i) => {
+          s.addEventListener("mouseenter", () => { focus(i); show(wrap.clientWidth / 2, tipRows(labels[i], [[col(i), "", `${fmt(vals[i])}${u} · ${Math.round((vals[i] / total) * 100)}%`]])); });
+          s.addEventListener("mouseleave", () => { focus(null); hide(); });
+        });
+        const list = el("div", { className: "plist" }, vals.map((v, i) => el("div", { className: "pr", onmouseenter: () => focus(i), onmouseleave: () => focus(null) },
+          el("span", { className: "sw", style: `background:${col(i)}` }), el("span", { textContent: labels[i] }),
+          u !== "%" && t("span", "pv", fmt(v) + u), t("span", "pp", Math.round((v / total) * 100) + "%"))));
+        return [heading(d), el("div", { className: "pie" }, wrap, list), t("div", "cap", d.caption)];
+      }
+
+      const draw = (W) => {
+        const H = Math.round(Math.min(300, Math.max(200, W * 0.45)));
+        const m = { l: 40 + (d.yLabel ? 14 : 0), r: 10, t: 10, b: 24 + (d.xLabel ? 16 : 0) };
+        const iw = W - m.l - m.r, ih = H - m.t - m.b;
+        const g = [];
+        const axisTitles = [
+          d.yLabel && sv("text", { class: "ttl", transform: `translate(11,${m.t + ih / 2}) rotate(-90)`, "text-anchor": "middle" }, d.yLabel),
+          d.xLabel && sv("text", { class: "ttl", x: m.l + iw / 2, y: H - 2, "text-anchor": "middle" }, d.xLabel)];
+        const yAxis = (ticks, y) => sv("g", { class: "grid" }, ticks.map((v) => [
+          sv("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }),
+          sv("text", { x: m.l - 6, y: y(v) + 3.5, "text-anchor": "end" }, short(v))]));
+
+        if (type === "scatter") {
+          const xs = d.points.map((p) => p.x), ys = d.points.map((p) => p.y);
+          const pad = (a) => { const lo = Math.min(...a), hi = Math.max(...a), p = (hi - lo || 1) * 0.06; return niceTicks(lo - p, hi + p); };
+          const xt = pad(xs), yt = pad(ys);
+          const x = (v) => m.l + ((v - xt[0]) / (xt.at(-1) - xt[0])) * iw, y = (v) => m.t + ih - ((v - yt[0]) / (yt.at(-1) - yt[0])) * ih;
+          g.push(yAxis(yt, y), xt.map((v) => sv("text", { x: x(v), y: m.t + ih + 15, "text-anchor": "middle" }, short(v))));
+          d.points.forEach((p) => {
+            const dot = sv("circle", { cx: x(p.x), cy: y(p.y), r: 4.5, fill: col(0), "fill-opacity": 0.75, stroke: "var(--bg)", "stroke-width": 1 });
+            dot.addEventListener("mouseenter", () => { dot.setAttribute("r", 6.5); show(x(p.x) * (wrap.clientWidth / W), tipRows(p.label || "", [[col(0), d.xLabel || "x", fmt(p.x)], [col(0), d.yLabel || "y", fmt(p.y)]])); });
+            dot.addEventListener("mouseleave", () => { dot.setAttribute("r", 4.5); hide(); });
+            g.push(dot);
+          });
+        } else {
+          const all = series.flatMap((s) => s.values), mn = Math.min(...all), mx = Math.max(...all);
+          const zeroBased = type !== "line" || (mn >= 0 && mn < mx * 0.6) || mn < 0;
+          const yt = niceTicks(zeroBased ? Math.min(0, mn) : mn, zeroBased ? Math.max(0, mx) : mx);
+          const y = (v) => m.t + ih - ((v - yt[0]) / (yt.at(-1) - yt[0])) * ih;
+          const n = labels.length, band = iw / n, cx = (i) => m.l + band * (i + 0.5);
+          g.push(yAxis(yt, y));
+          if (yt[0] < 0) g.push(sv("line", { class: "base", x1: m.l, x2: W - m.r, y1: y(0), y2: y(0) }));
+          const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 58))));
+          labels.forEach((l, i) => { if (i % every === 0) g.push(sv("text", { x: cx(i), y: m.t + ih + 15, "text-anchor": "middle" }, clip(l, 12))); });
+          if (type === "column" || type === "bar") {
+            const gw = Math.min(band * 0.72, 18 * series.length + 24), bw = gw / series.length;
+            series.forEach((s, j) => s.values.forEach((v, i) => g.push(sv("rect", {
+              x: cx(i) - gw / 2 + j * bw + 1, width: Math.max(1, bw - 2), y: Math.min(y(v), y(0)), height: Math.max(1, Math.abs(y(v) - y(0))), rx: 3, fill: col(j) }))));
+          } else {
+            series.forEach((s, j) => {
+              const pts = s.values.map((v, i) => [cx(i), y(v)]);
+              const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+              if (type === "area") g.push(sv("path", { d: `${line}L${pts.at(-1)[0]},${y(Math.max(yt[0], 0))}L${pts[0][0]},${y(Math.max(yt[0], 0))}Z`, fill: col(j), "fill-opacity": 0.12 }));
+              g.push(sv("path", { d: line, fill: "none", stroke: col(j), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+              if (n <= 24) pts.forEach((p) => g.push(sv("circle", { cx: p[0], cy: p[1], r: 2.75, fill: "var(--bg)", stroke: col(j), "stroke-width": 1.75 })));
+            });
+          }
+          const guide = sv("line", { class: "guide", y1: m.t, y2: m.t + ih, visibility: "hidden" });
+          g.push(guide);
+          labels.forEach((l, i) => {
+            const hit = sv("rect", { class: "hit", x: cx(i) - band / 2, width: band, y: m.t, height: ih });
+            hit.addEventListener("mouseenter", () => {
+              guide.setAttribute("x1", cx(i)); guide.setAttribute("x2", cx(i)); guide.setAttribute("visibility", "visible");
+              show(cx(i), tipRows(String(l), series.map((s, j) => [col(j), s.name, fmt(s.values[i]) + u])));
+            });
+            hit.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); hide(); });
+            g.push(hit);
+          });
+        }
+        wrap.querySelector("svg")?.remove();
+        wrap.prepend(sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": d.heading || "Chart" }, g, axisTitles));
+      };
+      responsive(wrap, draw);
+      const legend = series.length > 1 && el("div", { className: "legend" }, series.map((s, j) =>
+        el("span", {}, el("span", { className: "sw", style: `background:${col(j)}` }), s.name)));
+      return [heading(d), wrap, legend, t("div", "cap", d.caption)];
+    },
+    images(d) {
+      const items = d.images.map((x, i) => {
+        const f = pic(x.image);
+        return f && el("div", { className: "gi" + (d.layout === "hero" && i === 0 && d.images.length > 1 ? " hero" : "") }, f, t("div", "cap", x.caption));
+      }).filter(Boolean);
+      return [heading(d), el("div", { className: "gal" + (items.length === 1 ? " single" : "") }, items)];
+    },
+    diagram(d) {
+      const box = el("div", { className: "dg box" }, t("div", "faint sm", "Drawing diagram…"));
+      (async () => {
+        const id = "m" + Math.random().toString(36).slice(2);
+        try {
+          const mermaid = await loadMermaid();
+          const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+          mermaid.initialize({
+            startOnLoad: false, securityLevel: "strict", theme: "base", fontFamily: getComputedStyle(document.body).fontFamily,
+            themeVariables: {
+              fontSize: "13px", background: v("--bg"), primaryColor: v("--surface"), primaryTextColor: v("--fg"), primaryBorderColor: v("--line-strong"),
+              secondaryColor: v("--surface"), tertiaryColor: v("--bg"), lineColor: v("--muted"), textColor: v("--fg"), mainBkg: v("--surface"),
+              nodeBorder: v("--line-strong"), clusterBkg: v("--bg"), clusterBorder: v("--line"), edgeLabelBackground: v("--bg"),
+              actorBkg: v("--surface"), actorBorder: v("--line-strong"), signalColor: v("--muted"), noteBkgColor: v("--surface"), noteBorderColor: v("--line"),
+              git0: v("--c1"), cScale0: v("--c1"), pie1: v("--c1"), pie2: v("--c2"), pie3: v("--c3"), pie4: v("--c4"), pie5: v("--c5"), pie6: v("--c6"),
+            },
+          });
+          const { svg: out } = await mermaid.render(id, d.code);
+          box.innerHTML = out; // produced by Mermaid with securityLevel "strict" (sanitized)
+        } catch (e) {
+          document.getElementById("d" + id)?.remove();
+          box.replaceChildren(t("div", "faint sm", "Couldn't draw this diagram."), el("pre", { className: "code", textContent: d.code }));
+        }
+      })();
+      return [heading(d), box, t("div", "cap", d.caption)];
+    },
+    formula(d) {
+      const main = el("div", { className: "fx", textContent: d.formula });
+      const rows = (d.variables || []).map((x) => el("div", { className: "vr" },
+        el("span", { className: "sym", textContent: x.symbol }), el("span", { textContent: x.meaning }), t("span", "faint sm", x.unit) || el("span")));
+      loadKatex().then((katex) => {
+        const opts = { throwOnError: false, trust: false, strict: "ignore" };
+        katex.render(d.formula, main, { ...opts, displayMode: true });
+        rows.forEach((r, i) => katex.render(d.variables[i].symbol, r.firstChild, opts));
+      }).catch(() => {});
+      return [heading(d), el("div", { className: "box fxbox" }, t("div", "eyebrow", d.name), main,
+        rows.length && el("div", { className: "fxv" }, rows),
+        d.example && el("div", { className: "note" }, svg("lightbulb"), el("div", {}, t("div", "eyebrow", "Example"), el("div", { textContent: d.example }))))];
     },
     callout(d) {
       const kinds = { info: "info", warning: "alert", tip: "lightbulb", success: "check-circle", fact: "sparkle" };
@@ -366,7 +626,7 @@
   };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => last && render(last));
 
-  const app = new App({ name: "Claude Blocks", version: "0.5.0" });
+  const app = new App({ name: "Claude Blocks", version: "0.6.0" });
   app.ontoolresult = render;
   app.onhostcontextchanged = applyTheme;
   await app.connect();
