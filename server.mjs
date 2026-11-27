@@ -1,0 +1,253 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
+import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
+import { z } from 'zod';
+
+const UI_URI = 'ui://claude-blocks/view';
+const UI_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'ui.html'), 'utf8');
+
+const cell = z.union([z.string(), z.number()]).transform(String);
+const link = z.string().url().refine((u) => /^https?:\/\//i.test(u), 'http(s) only').optional();
+const icon = z.string().max(8).optional().describe('ONE emoji that fits the item, e.g. "🚀" "💰" "🛡️" "⏱️". Use icons generously; they make blocks scannable.');
+const heading = z.string().optional().describe('Short title shown above the block, may start with an emoji');
+const opt = (s) => (s ? ` ${s}` : '');
+
+// Sent to the model when it connects: the "how to use this server" guide.
+export const INSTRUCTIONS = `claude-blocks renders rich visual blocks in the chat. Use them to make answers easier to scan and understand, the way a great teacher uses a whiteboard.
+
+WHEN TO USE A BLOCK (pick the best fit, not every block):
+- Explaining a concept, "what is X", "how does X work", ELI5 -> show_explainer (TL;DR + key points + analogy).
+- Several things to browse (places, products, tools, ideas) -> show_cards.
+- X vs Y / which should I pick -> show_compare (2-4 options, SAME attributes in SAME order).
+- Should I do X / evaluating one thing -> show_proscons.
+- How-to, setup, recipe, plan -> show_steps.
+- History, roadmap, schedule, process over time -> show_timeline.
+- Key numbers, results, stats, summary metrics -> show_stats (2-6 tiles, use trend up/down).
+- Numbers to compare across categories -> show_chart (bar chart).
+- Raw structured data with 3+ rows -> show_table.
+- One crucial warning, tip or takeaway -> show_callout.
+- After teaching something, to check understanding or when asked to quiz -> show_quiz.
+
+STYLE:
+- Always add a fitting emoji "icon" to items and a short emoji-led heading. Prefer concrete emojis (🔋 battery, 💸 cost, 🧠 learning) over generic ones.
+- Keep text in blocks short: titles 1-5 words, details 1-2 sentences. Plain words, no jargon unless explained.
+- Write 1-2 sentences of normal prose before the block to frame it, and optionally a one-line takeaway after. Never repeat the block's content in prose.
+- A long answer may combine 2-3 different blocks (e.g. explainer -> steps -> callout) with a sentence between them. Do not stack the same block type twice.
+- Never invent numbers or facts to fill a block. Fewer real items beats padding.
+
+SKIP BLOCKS for: casual chat, one-line answers, code (use code fences), emotional or sensitive conversations, and when the user asks for plain text.`;
+
+const blocks = {
+  show_explainer: {
+    title: 'Explainer',
+    description:
+      'Teach a concept simply: a one-sentence TL;DR, 2-6 key points each with an emoji icon, an optional everyday analogy, and an optional "example". Best block for "what is", "how does it work", "explain like I\'m 5".',
+    inputSchema: {
+      heading,
+      tldr: z.string().describe('The whole idea in one plain sentence'),
+      points: z.array(z.object({ icon, title: z.string(), detail: z.string().optional() })).min(2).max(6),
+      analogy: z.string().optional().describe('"It\'s like..." comparison to everyday life'),
+      example: z.string().optional().describe('Short concrete example'),
+    },
+    text: (a) => `TL;DR: ${a.tldr}\n` + a.points.map((p) => `-${opt(p.icon)} ${p.title}${p.detail ? `: ${p.detail}` : ''}`).join('\n') + (a.analogy ? `\nAnalogy: ${a.analogy}` : '') + (a.example ? `\nExample: ${a.example}` : ''),
+  },
+  show_cards: {
+    title: 'Cards',
+    description:
+      'Render 1-12 items as a visual card grid (places, products, options, articles, people, ideas). Each card: emoji icon, title, subtitle, short blurb, optional badge, tags and link.',
+    inputSchema: {
+      heading,
+      cards: z
+        .array(
+          z.object({
+            icon,
+            title: z.string(),
+            subtitle: z.string().optional().describe('e.g. price, location, author'),
+            body: z.string().optional().describe('1-2 sentences'),
+            badge: z.string().optional().describe('short label, e.g. "Best pick"'),
+            tags: z.array(z.string()).max(5).optional(),
+            url: link,
+          }),
+        )
+        .min(1)
+        .max(12),
+    },
+    text: (a) => `${a.heading ?? 'Cards'}:\n` + a.cards.map((c) => `-${opt(c.icon)} ${c.title}${c.subtitle ? ` (${c.subtitle})` : ''}${c.body ? `: ${c.body}` : ''}`).join('\n'),
+  },
+  show_compare: {
+    title: 'Comparison',
+    description:
+      'Side-by-side comparison of 2-4 options on the SAME attributes (same labels, same order). Use for "X vs Y" decisions. Values: text, true (✓), false (✗) or "partial" (◐). Mark the recommended option with highlight=true.',
+    inputSchema: {
+      heading,
+      options: z
+        .array(
+          z.object({
+            icon,
+            name: z.string(),
+            price: z.string().optional(),
+            highlight: z.boolean().optional().describe('true for the recommended option'),
+            verdict: z.string().optional().describe('one-line takeaway'),
+            attributes: z.array(z.object({ label: z.string(), value: z.union([z.string(), z.boolean()]).transform(String) })).min(2).max(10),
+          }),
+        )
+        .min(2)
+        .max(4),
+    },
+    text: (a) => a.options.map((o) => `${o.name}${o.price ? ` (${o.price})` : ''}: ` + o.attributes.map((x) => `${x.label}=${x.value}`).join('; ')).join('\n'),
+  },
+  show_proscons: {
+    title: 'Pros & cons',
+    description: 'Two-column pros vs cons for ONE decision or thing, with an optional bottom-line verdict. 2-6 items per side.',
+    inputSchema: {
+      heading,
+      pros: z.array(z.string()).min(1).max(6),
+      cons: z.array(z.string()).min(1).max(6),
+      verdict: z.string().optional().describe('one-sentence bottom line'),
+    },
+    text: (a) => `Pros:\n${a.pros.map((p) => `+ ${p}`).join('\n')}\nCons:\n${a.cons.map((c) => `- ${c}`).join('\n')}${a.verdict ? `\nVerdict: ${a.verdict}` : ''}`,
+  },
+  show_steps: {
+    title: 'Steps',
+    description:
+      'Numbered, tickable step-by-step walkthrough (2-10 steps) for how-tos, setups, recipes, plans. Each step: short imperative title, optional emoji icon, optional detail and time estimate.',
+    inputSchema: {
+      heading,
+      steps: z.array(z.object({ icon, title: z.string(), detail: z.string().optional(), time: z.string().optional().describe('e.g. "5 min"') })).min(2).max(10),
+    },
+    text: (a) => a.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? ` - ${s.detail}` : ''}`).join('\n'),
+  },
+  show_timeline: {
+    title: 'Timeline',
+    description: 'Vertical timeline of 2-12 dated events or phases (history, roadmap, schedule, life of a process). Each: when, title, optional detail and emoji icon.',
+    inputSchema: {
+      heading,
+      events: z.array(z.object({ when: z.string(), icon, title: z.string(), detail: z.string().optional() })).min(2).max(12),
+    },
+    text: (a) => a.events.map((e) => `${e.when}: ${e.title}${e.detail ? ` - ${e.detail}` : ''}`).join('\n'),
+  },
+  show_stats: {
+    title: 'Stats',
+    description: '2-6 big-number tiles for key metrics or facts. Each: label, value, optional emoji icon, optional change text and trend (up/down/flat) shown as a colored arrow.',
+    inputSchema: {
+      heading,
+      stats: z.array(z.object({
+        icon,
+        label: z.string(),
+        value: cell,
+        change: z.string().optional().describe('e.g. "+12% vs 2024"'),
+        trend: z.enum(['up', 'down', 'flat']).optional(),
+        good: z.enum(['up', 'down']).optional().describe('which direction is good; default up'),
+      })).min(1).max(6),
+    },
+    text: (a) => a.stats.map((s) => `${s.label}: ${s.value}${s.change ? ` (${s.change})` : ''}`).join('\n'),
+  },
+  show_chart: {
+    title: 'Bar chart',
+    description: 'Horizontal bar chart for comparing 2-15 numeric values across categories. Only use real numbers.',
+    inputSchema: {
+      heading,
+      unit: z.string().optional().describe('e.g. "%", "km", "$"'),
+      bars: z.array(z.object({ label: z.string(), value: z.number(), icon })).min(2).max(15),
+      caption: z.string().optional().describe('source or note'),
+    },
+    text: (a) => a.bars.map((b) => `${b.label}: ${b.value}${a.unit ?? ''}`).join('\n'),
+  },
+  show_table: {
+    title: 'Table',
+    description: 'Sortable table for 3+ rows with 2+ columns of comparable data. Each row is an array of cell values in column order. Cells may contain ✓ ✗ or emoji.',
+    inputSchema: {
+      heading,
+      columns: z.array(z.string()).min(2).max(8),
+      rows: z.array(z.array(cell)).min(1).max(50),
+      caption: z.string().optional(),
+    },
+    text: (a) => [a.columns.join(' | '), ...a.rows.map((r) => r.join(' | '))].join('\n'),
+  },
+  show_callout: {
+    title: 'Callout',
+    description: 'Highlighted box for ONE key takeaway, warning, tip, success note or fun fact. Do not use for ordinary prose.',
+    inputSchema: {
+      kind: z.enum(['info', 'warning', 'tip', 'success', 'fact']).default('info'),
+      icon,
+      heading: z.string().optional(),
+      body: z.string(),
+    },
+    text: (a) => `${a.kind.toUpperCase()}${a.heading ? ` - ${a.heading}` : ''}: ${a.body}`,
+  },
+  show_quiz: {
+    title: 'Quiz',
+    description: 'Interactive 1-5 question multiple-choice quiz to check understanding. The user clicks an answer and sees right/wrong plus the explanation. `answer` is the 0-based index of the correct choice.',
+    inputSchema: {
+      heading,
+      questions: z.array(z.object({
+        question: z.string(),
+        choices: z.array(z.string()).min(2).max(5),
+        answer: z.number().int().min(0),
+        explain: z.string().optional().describe('why the answer is right'),
+      }).refine((q) => q.answer < q.choices.length, 'answer index out of range')).min(1).max(5),
+    },
+    text: (a) => a.questions.map((q, i) => `${i + 1}. ${q.question}\n` + q.choices.map((c, j) => `   ${String.fromCharCode(65 + j)}) ${c}`).join('\n')).join('\n'),
+  },
+};
+
+export function buildServer() {
+  const server = new McpServer({ name: 'claude-blocks', version: '0.2.0' }, { instructions: INSTRUCTIONS });
+
+  for (const [name, def] of Object.entries(blocks)) {
+    registerAppTool(
+      server,
+      name,
+      {
+        title: def.title,
+        description: def.description,
+        inputSchema: def.inputSchema,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        _meta: { ui: { resourceUri: UI_URI } },
+      },
+      async (args) => ({
+        content: [{ type: 'text', text: def.text(args) }],
+        structuredContent: { block: name.replace('show_', ''), ...args },
+      }),
+    );
+  }
+
+  registerAppResource(server, 'Claude Blocks view', UI_URI, { description: 'Renderer for claude-blocks tools' }, async () => ({
+    contents: [
+      {
+        uri: UI_URI,
+        mimeType: RESOURCE_MIME_TYPE,
+        text: UI_HTML,
+        _meta: { ui: { csp: { resourceDomains: ['https://unpkg.com'] } } },
+      },
+    ],
+  }));
+  return server;
+}
+
+// Stateless Streamable HTTP
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Host-header allowlist (DNS-rebinding protection). Default: localhost only.
+  // Behind a tunnel/proxy set ALLOWED_HOSTS=your.host[,other.host].
+  const extra = (process.env.ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  const app = createMcpExpressApp(extra.length ? { allowedHosts: ['localhost', '127.0.0.1', ...extra] } : {});
+  app.post('/mcp', async (req, res) => {
+    const server = buildServer();
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    res.on('close', () => { transport.close(); server.close(); });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  });
+  const no = (req, res) => res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
+  app.get('/mcp', no);
+  app.delete('/mcp', no);
+  const PORT = Number(process.env.PORT ?? 3000);
+  app.listen(PORT, '127.0.0.1', (err) => {
+    if (err) { console.error(err.message); process.exit(1); }
+    console.log(`claude-blocks listening on http://localhost:${PORT}/mcp`);
+  });
+}

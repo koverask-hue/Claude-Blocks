@@ -1,0 +1,14 @@
+{
+  "name": "claude-blocks",
+  "version": "0.2.0",
+  "description": "Rich response blocks (cards, tables, comparisons, steps, callouts) for Claude via MCP Apps",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": { "start": "node server.mjs", "test": "node test.mjs" },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.30.1",
+    "zod": "^4.6.5"
+  }
+}

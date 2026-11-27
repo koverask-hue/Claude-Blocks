@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Claude Blocks</title>
+<style>
+  :root { --bg:#fff; --fg:#1f1f1e; --muted:#6b6a68; --line:#e5e3dd; --card:#faf9f5; --accent:#c96442; --accent-soft:#c9644218;
+          --info:#3b6ea5; --warning:#b7791f; --tip:#5b8a3c; --success:#2f855a; --fact:#7b5ea7; --good:#2f855a; --bad:#c0392b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#262624; --fg:#f0eee6; --muted:#a8a69e; --line:#3d3d3a; --card:#30302e; --accent:#d97757; --accent-soft:#d9775722;
+            --info:#6aa0d8; --warning:#e0a94a; --tip:#8bbf64; --success:#5fbf8a; --fact:#a98bd6; --good:#5fbf8a; --bad:#e8776a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:4px 2px; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:transparent; }
+  h2 { font-size:15px; margin:0 0 10px; font-weight:650; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; color:inherit; text-decoration:none; }
+  .ic { font-size:22px; line-height:1; }
+  .s, .muted { color:var(--muted); font-size:12.5px; }
+  .fade-in > * { animation: in .28s ease both; }
+  .fade-in > *:nth-child(2) { animation-delay:.04s } .fade-in > *:nth-child(3) { animation-delay:.08s } .fade-in > *:nth-child(4) { animation-delay:.12s }
+  @keyframes in { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:none } }
+  @media (prefers-reduced-motion: reduce) { .fade-in > * { animation:none } }
+
+  /* cards */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+  a.card { transition:border-color .15s, transform .15s; } a.card:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .card .t { font-weight:650; } .card .b { font-size:13px; }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; }
+  .badge { font-size:11px; font-weight:650; padding:2px 8px; border-radius:99px; background:var(--accent); color:#fff; white-space:nowrap; }
+  .tags { display:flex; gap:4px; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:1px 7px; border:1px solid var(--line); border-radius:99px; color:var(--muted); }
+  .go { font-size:12px; color:var(--accent); margin-top:auto; }
+
+  /* table */
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  .tw { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tbody tr:nth-child(even) { background:var(--card); }
+  tr:last-child td { border-bottom:0; }
+  th { background:var(--card); cursor:pointer; user-select:none; font-weight:650; }
+  th:hover { color:var(--accent); } th .arr { color:var(--accent); margin-left:4px; }
+  .cap { color:var(--muted); font-size:12px; margin-top:6px; }
+
+  /* compare */
+  .cmp { display:grid; gap:10px; }
+  @media (max-width:520px) { .cmp { grid-template-columns:1fr !important; } }
+  .cmp .card.hl { border:2px solid var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .cmp .name { font-size:15px; font-weight:700; display:flex; gap:6px; align-items:center; }
+  .pick { font-size:10.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
+  .row span:first-child { color:var(--muted); } .row span:last-child { text-align:right; font-weight:550; }
+  .yes { color:var(--good); font-weight:700; } .no { color:var(--bad); font-weight:700; } .part { color:var(--warning); font-weight:700; }
+  .verdict { color:var(--muted); font-size:12.5px; border-top:1px dashed var(--line); padding-top:6px; }
+
+  /* pros/cons */
+  .pc { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:440px) { .pc { grid-template-columns:1fr; } }
+  .pc ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .pc li { display:flex; gap:8px; font-size:13px; }
+  .pc .mk { flex:none; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; color:#fff; margin-top:1px; }
+  .pc .p .mk { background:var(--good); } .pc .c .mk { background:var(--bad); }
+  .pc .p h3 { color:var(--good); } .pc .c h3 { color:var(--bad); }
+  h3 { margin:0 0 4px; font-size:13px; font-weight:700; }
+  .bottom { margin-top:10px; padding:10px 14px; border-radius:12px; background:var(--accent-soft); font-size:13px; }
+
+  /* steps */
+  .prog { height:5px; background:var(--line); border-radius:99px; margin:0 0 10px; overflow:hidden; }
+  .prog i { display:block; height:100%; width:0; background:var(--success); transition:width .25s; }
+  ol.steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .step { display:flex; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; cursor:pointer; align-items:flex-start; }
+  .step .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .step.done { opacity:.6; } .step.done .n { background:var(--success); } .step.done .st { text-decoration:line-through; }
+  .step .st { font-weight:650; } .step .sd { color:var(--muted); font-size:13px; }
+  .step .tm { margin-left:auto; flex:none; font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:1px 8px; }
+
+  /* timeline */
+  .tl { position:relative; margin-left:14px; padding-left:22px; border-left:2px solid var(--line); display:flex; flex-direction:column; gap:14px; }
+  .ev { position:relative; }
+  .ev .dot { position:absolute; left:-37px; top:-2px; width:28px; height:28px; border-radius:50%; background:var(--bg); border:2px solid var(--accent); display:grid; place-items:center; font-size:14px; }
+  .ev .when { font-size:11.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.03em; }
+  .ev .t { font-weight:650; }
+
+  /* stats */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .stat .v { font-size:26px; font-weight:750; letter-spacing:-.01em; line-height:1.1; }
+  .stat .l { color:var(--muted); font-size:12.5px; display:flex; gap:6px; align-items:center; }
+  .chg { font-size:12px; font-weight:650; }
+  .chg.good { color:var(--good); } .chg.bad { color:var(--bad); } .chg.flat { color:var(--muted); }
+
+  /* chart */
+  .bars { display:flex; flex-direction:column; gap:7px; }
+  .bar { display:grid; grid-template-columns:minmax(70px,30%) 1fr auto; gap:10px; align-items:center; font-size:13px; }
+  .bar .lb { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .tr { height:18px; background:var(--card); border-radius:6px; overflow:hidden; }
+  .bar .fl { height:100%; width:0; background:var(--accent); border-radius:6px; transition:width .6s cubic-bezier(.2,.8,.2,1); }
+  .bar.top .fl { background:var(--success); }
+  .bar .val { font-variant-numeric:tabular-nums; font-weight:600; min-width:40px; text-align:right; }
+
+  /* callout */
+  .callout { display:flex; gap:10px; border-left:4px solid var(--c); background:var(--card); border-radius:10px; padding:11px 14px; }
+  .callout .ic { font-size:20px; }
+  .callout .ct { font-weight:700; color:var(--c); margin-bottom:2px; }
+
+  /* explainer */
+  .tldr { background:var(--accent-soft); border-radius:14px; padding:12px 14px; font-size:15px; font-weight:550; display:flex; gap:10px; }
+  .tldr b { flex:none; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:.05em; margin-top:3px; }
+  .pts { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:10px; }
+  .pt { flex-direction:row; gap:10px; align-items:flex-start; }
+  .pt .t { font-weight:650; } .pt .d { color:var(--muted); font-size:13px; }
+  .extra { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .extra .x { display:flex; gap:10px; font-size:13.5px; padding:10px 14px; border:1px dashed var(--line); border-radius:12px; }
+  .extra .x b { flex:none; }
+
+  /* quiz */
+  .q { margin-bottom:12px; } .q:last-child { margin-bottom:0; }
+  .qq { font-weight:650; margin-bottom:8px; }
+  .ch { display:flex; flex-direction:column; gap:6px; }
+  .ch button { all:unset; cursor:pointer; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-size:13.5px; display:flex; gap:8px; }
+  .ch button:hover:not([disabled]) { border-color:var(--accent); }
+  .ch button:focus-visible { outline:2px solid var(--accent); }
+  .ch button .k { font-weight:700; color:var(--muted); }
+  .ch button.right { border-color:var(--good); background:color-mix(in srgb, var(--good) 14%, transparent); }
+  .ch button.wrong { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 14%, transparent); }
+  .ch button[disabled] { cursor:default; }
+  .fb { margin-top:6px; font-size:13px; }
+  .score { margin-top:10px; font-weight:700; text-align:center; padding:8px; border-radius:10px; background:var(--accent-soft); }
+  .empty { color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="root" class="empty">Loading…</div>
+<script type="module">
+  import { App } from "https://unpkg.com/@modelcontextprotocol/ext-apps@1.7.5/dist/src/app-with-deps.js";
+
+  const root = document.getElementById("root");
+  const el = (tag, props = {}, ...kids) => {
+    const e = Object.assign(document.createElement(tag), props);
+    for (const k of kids.flat()) if (k != null && k !== false && k !== "") e.append(k);
+    return e;
+  };
+  const t = (tag, cls, text) => (text == null || text === "" ? null : el(tag, { className: cls, textContent: text }));
+  const ic = (s, cls = "ic") => t("span", cls, s);
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+  const heading = (d) => t("h2", "", d.heading);
+  const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString() : String(+n.toFixed(2)));
+  const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+  const R = {
+    explainer(d) {
+      return [heading(d),
+        el("div", { className: "tldr" }, el("b", { textContent: "TL;DR" }), el("span", { textContent: d.tldr })),
+        el("div", { className: "pts fade-in" }, d.points.map((p) => el("div", { className: "card pt" },
+          ic(p.icon || "•"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
+        (d.analogy || d.example) && el("div", { className: "extra" },
+          d.analogy && el("div", { className: "x" }, el("b", { textContent: "🔁 Think of it like" }), el("span", { textContent: d.analogy })),
+          d.example && el("div", { className: "x" }, el("b", { textContent: "📌 Example" }), el("span", { textContent: d.example })))];
+    },
+    cards(d) {
+      return [heading(d), el("div", { className: "grid fade-in" }, d.cards.map((c) => {
+        const u = safeUrl(c.url);
+        const node = el(u ? "a" : "div", { className: "card" },
+          (c.icon || c.badge) && el("div", { className: "top" }, ic(c.icon) || el("span"), t("span", "badge", c.badge)),
+          t("div", "t", c.title), t("div", "s", c.subtitle), t("div", "b", c.body),
+          c.tags?.length && el("div", { className: "tags" }, c.tags.map((x) => t("span", "tag", x))),
+          u && t("div", "go", "Open ↗"));
+        if (u) Object.assign(node, { href: u, target: "_blank", rel: "noopener noreferrer" });
+        return node;
+      }))];
+    },
+    table(d) {
+      let sortCol = -1, asc = true;
+      const tbody = el("tbody");
+      const ths = [];
+      const draw = () => {
+        let rows = d.rows.slice();
+        if (sortCol >= 0) rows.sort((a, b) => {
+          const x = a[sortCol], y = b[sortCol];
+          const nx = parseFloat(String(x).replace(/[^0-9.\-]/g, "")), ny = parseFloat(String(y).replace(/[^0-9.\-]/g, ""));
+          const r = !isNaN(nx) && !isNaN(ny) ? nx - ny : String(x).localeCompare(String(y));
+          return asc ? r : -r;
+        });
+        tbody.replaceChildren(...rows.map((r) => el("tr", {}, r.map((v) => el("td", { textContent: v })))));
+        ths.forEach((th, i) => th.querySelector(".arr").textContent = i === sortCol ? (asc ? "▲" : "▼") : "");
+      };
+      const head = el("tr", {}, d.columns.map((c, i) => {
+        const th = el("th", { title: "Click to sort", onclick: () => { asc = sortCol === i ? !asc : true; sortCol = i; draw(); } },
+          c, el("span", { className: "arr" }));
+        ths.push(th); return th;
+      }));
+      draw();
+      return [heading(d), el("div", { className: "tw" }, el("table", {}, el("thead", {}, head), tbody)), t("div", "cap", d.caption)];
+    },
+    compare(d) {
+      const val = (v) => {
+        const s = String(v).toLowerCase();
+        if (s === "true" || s === "yes") return t("span", "yes", "✓");
+        if (s === "false" || s === "no") return t("span", "no", "✗");
+        if (s === "partial") return t("span", "part", "◐");
+        return el("span", { textContent: v });
+      };
+      const g = el("div", { className: "cmp fade-in" });
+      g.style.gridTemplateColumns = `repeat(${d.options.length}, minmax(0,1fr))`;
+      g.append(...d.options.map((o) => el("div", { className: "card" + (o.highlight ? " hl" : "") },
+        o.highlight && t("div", "pick", "★ Recommended"),
+        el("div", { className: "name" }, ic(o.icon), el("span", { textContent: o.name })),
+        t("div", "s", o.price),
+        o.attributes.map((a) => el("div", { className: "row" }, el("span", { textContent: a.label }), val(a.value))),
+        t("div", "verdict", o.verdict))));
+      return [heading(d), g];
+    },
+    proscons(d) {
+      const col = (cls, title, items, mk) => el("div", { className: "card " + cls }, t("h3", "", title),
+        el("ul", {}, items.map((x) => el("li", {}, t("span", "mk", mk), el("span", { textContent: x })))));
+      return [heading(d), el("div", { className: "pc fade-in" }, col("p", "👍 Pros", d.pros, "+"), col("c", "👎 Cons", d.cons, "−")),
+        d.verdict && el("div", { className: "bottom" }, el("b", { textContent: "⚖️ Bottom line: " }), d.verdict)];
+    },
+    steps(d) {
+      const fill = el("i");
+      const items = [];
+      const update = () => { fill.style.width = `${(items.filter((x) => x.classList.contains("done")).length / items.length) * 100}%`; };
+      const list = el("ol", { className: "steps fade-in" }, d.steps.map((s, i) => {
+        const li = el("li", { className: "step", tabIndex: 0, role: "checkbox",
+          onclick: () => { li.classList.toggle("done"); li.ariaChecked = li.classList.contains("done"); update(); },
+          onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); li.click(); } } },
+          el("div", { className: "n", textContent: i + 1 }),
+          el("div", {}, el("div", { className: "st" }, s.icon ? s.icon + " " : "", s.title), t("div", "sd", s.detail)),
+          t("span", "tm", s.time && "⏱ " + s.time));
+        items.push(li); return li;
+      }));
+      return [heading(d), el("div", { className: "prog", title: "Tick steps as you go" }, fill), list];
+    },
+    timeline(d) {
+      return [heading(d), el("div", { className: "tl fade-in" }, d.events.map((e) => el("div", { className: "ev" },
+        el("span", { className: "dot", textContent: e.icon || "" }),
+        t("div", "when", e.when), t("div", "t", e.title), t("div", "muted", e.detail))))];
+    },
+    stats(d) {
+      const arrow = { up: "▲", down: "▼", flat: "▬" };
+      return [heading(d), el("div", { className: "stats fade-in" }, d.stats.map((s) => {
+        const good = s.trend === "flat" || !s.trend ? "flat" : (s.trend === (s.good || "up") ? "good" : "bad");
+        return el("div", { className: "card stat" },
+          el("div", { className: "l" }, s.icon ? ic(s.icon, "") : null, el("span", { textContent: s.label })),
+          t("div", "v", s.value),
+          (s.change || s.trend) && el("div", { className: "chg " + good }, (s.trend ? arrow[s.trend] + " " : "") + (s.change || "")));
+      }))];
+    },
+    chart(d) {
+      const max = Math.max(...d.bars.map((b) => Math.abs(b.value)), 1e-9);
+      const top = Math.max(...d.bars.map((b) => b.value));
+      const fills = [];
+      const rows = d.bars.map((b) => {
+        const fl = el("div", { className: "fl" });
+        fills.push([fl, (Math.abs(b.value) / max) * 100]);
+        return el("div", { className: "bar" + (b.value === top ? " top" : "") },
+          el("span", { className: "lb", title: b.label, textContent: (b.icon ? b.icon + " " : "") + b.label }),
+          el("div", { className: "tr" }, fl),
+          t("span", "val", fmt(b.value) + (d.unit || "")));
+      });
+      later(() => fills.forEach(([f, w]) => (f.style.width = w + "%")));
+      return [heading(d), el("div", { className: "bars" }, rows), t("div", "cap", d.caption)];
+    },
+    callout(d) {
+      const kinds = { info: "ℹ️", warning: "⚠️", tip: "💡", success: "✅", fact: "🤓" };
+      const kind = kinds[d.kind] ? d.kind : "info";
+      const n = el("div", { className: "callout" }, ic(d.icon || kinds[kind]),
+        el("div", {}, t("div", "ct", d.heading), el("div", { textContent: d.body })));
+      n.style.setProperty("--c", `var(--${kind})`);
+      return [n];
+    },
+    quiz(d) {
+      let answered = 0, right = 0;
+      const score = el("div", { className: "score", hidden: true });
+      const qs = d.questions.map((q, qi) => {
+        const fb = el("div", { className: "fb" });
+        const btns = q.choices.map((c, ci) => el("button", {
+          onclick: () => {
+            btns.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); });
+            const ok = ci === q.answer;
+            if (!ok) btns[ci].classList.add("wrong");
+            fb.replaceChildren(el("b", { textContent: ok ? "✅ Correct! " : "❌ Not quite. " }), q.explain || "");
+            answered++; if (ok) right++;
+            if (answered === d.questions.length) {
+              const pct = right / answered;
+              score.textContent = `${pct === 1 ? "🏆" : pct >= .5 ? "👏" : "📚"} You got ${right} / ${answered}`;
+              score.hidden = false;
+            }
+          } }, t("span", "k", String.fromCharCode(65 + ci)), el("span", { textContent: c })));
+        return el("div", { className: "q card" }, t("div", "qq", `${qi + 1}. ${q.question}`), el("div", { className: "ch" }, btns), fb);
+      });
+      return [heading(d) || t("h2", "", "🧠 Quick check"), el("div", { className: "fade-in" }, qs), score];
+    },
+  };
+
+  const render = (res) => {
+    const d = res?.structuredContent;
+    if (!d || !R[d.block]) { root.textContent = res?.content?.[0]?.text ?? "No data."; return; }
+    root.className = "";
+    try { root.replaceChildren(...R[d.block](d).filter(Boolean)); }
+    catch (e) { root.textContent = res?.content?.[0]?.text ?? "Could not render."; console.error(e); }
+  };
+
+  const app = new App({ name: "Claude Blocks", version: "0.2.0" });
+  app.ontoolresult = render;
+  await app.connect();
+</script>
+</body>
+</html>
