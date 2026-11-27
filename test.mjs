@@ -105,6 +105,18 @@ for (const k of names.map((n) => n.replace('show_', ''))) assert.ok(new RegExp(`
   srv.close();
 }
 
+// 6b. rate limit + health check
+{
+  const srv = createHttpApp({ rateLimit: 3 }).listen(0, '127.0.0.1');
+  await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: i, method: 'tools/list' }) })).status);
+  assert.deepEqual(codes, [200, 200, 200, 429]);
+  assert.equal((await fetch(`${base}/healthz`)).status, 200);
+  srv.close();
+}
+
 // 7. config fails closed when exposed without a token
 assert.ok(loadConfig({}).config, 'local without token is allowed');
 assert.match(loadConfig({ ALLOWED_HOSTS: 'x.example.com' }).error, /Refusing/);

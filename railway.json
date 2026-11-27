@@ -1,0 +1,9 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": { "builder": "RAILPACK", "buildCommand": "npm ci" },
+  "deploy": {
+    "startCommand": "HOST=0.0.0.0 ALLOW_NO_AUTH=1 TRUST_PROXY=1 RATE_LIMIT=120 node server.mjs",
+    "healthcheckPath": "/healthz",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

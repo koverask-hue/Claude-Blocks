@@ -1,0 +1,18 @@
+# Render Blueprint: New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: claude-blocks
+    runtime: node
+    plan: free            # free sleeps after 15 min idle; "starter" stays always on
+    buildCommand: npm ci
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: ALLOW_NO_AUTH   # public connector: anyone with the URL can use it
+        value: "1"
+      - key: TRUST_PROXY     # rate-limit by real client IP behind Render's proxy
+        value: "1"
+      - key: RATE_LIMIT      # requests per minute per IP
+        value: "120"

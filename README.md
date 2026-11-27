@@ -55,6 +55,17 @@ The server **refuses to start** when it is exposed (`ALLOWED_HOSTS` or a non-loc
 | `HOST` | Bind address. Default `127.0.0.1`; use `0.0.0.0` on a PaaS. |
 | `ALLOWED_HOSTS` | Extra allowed `Host` headers (comma separated), needed behind a tunnel or proxy. |
 | `ALLOW_NO_AUTH` | `1` to allow running exposed without a token. |
+| `RATE_LIMIT` | Requests per minute per IP on `/mcp`. Default `120`, `0` disables. |
+| `TRUST_PROXY` | `1` behind a host's load balancer so limits use the real client IP. |
+## Deploy (24/7)
+
+Both configs run a **public** instance (no token, `ALLOW_NO_AUTH=1`) with per-IP rate limiting (`RATE_LIMIT`, default 120/min) and a `/healthz` check. For a private instance, remove `ALLOW_NO_AUTH` and set `MCP_AUTH_TOKEN` in the host's dashboard.
+
+- **Render:** New -> Blueprint -> select this repo (uses `render.yaml`). Free plan sleeps when idle; Starter is always on.
+- **Railway:** New Project -> Deploy from GitHub repo -> select this repo (uses `railway.json`), then Settings -> Networking -> Generate Domain.
+
+Your connector URL is `https://<your-app-domain>/mcp`.
+
 ## Use in Claude (web or Desktop)
 
 Claude connects from Anthropic's servers, so `localhost` will not work. You need a public HTTPS URL:

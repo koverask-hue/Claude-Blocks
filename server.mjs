@@ -267,9 +267,27 @@ export function bearerAuth(token) {
   };
 }
 
+/** Express middleware: fixed-window per-IP limit (requests per minute). In-memory, per instance. */
+export function rateLimit(perMinute) {
+  const hits = new Map();
+  let windowStart = Date.now();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (now - windowStart >= 60_000) { hits.clear(); windowStart = now; }
+    const n = (hits.get(req.ip) ?? 0) + 1;
+    hits.set(req.ip, n);
+    if (n <= perMinute) return next();
+    res.set('Retry-After', String(Math.ceil((windowStart + 60_000 - now) / 1000)));
+    res.status(429).json({ jsonrpc: '2.0', error: { code: -32029, message: 'Too many requests' }, id: null });
+  };
+}
+
 /** Build the HTTP app. `token` enables bearer auth; `allowedHosts` extends the Host-header allowlist. */
-export function createHttpApp({ token, allowedHosts = [], host = '127.0.0.1' } = {}) {
+export function createHttpApp({ token, allowedHosts = [], host = '127.0.0.1', rateLimit: perMinute = 0, trustProxy = false } = {}) {
   const app = createMcpExpressApp(allowedHosts.length ? { host, allowedHosts: ['localhost', '127.0.0.1', ...allowedHosts] } : { host });
+  if (trustProxy) app.set('trust proxy', 1); // real client IP behind the host's load balancer
+  app.get('/healthz', (req, res) => res.json({ ok: true }));
+  if (perMinute > 0) app.use('/mcp', rateLimit(perMinute));
   if (token) app.use('/mcp', bearerAuth(token));
   app.post('/mcp', async (req, res) => {
     const server = buildServer();
@@ -290,11 +308,13 @@ export function loadConfig(env = process.env) {
   const host = env.HOST?.trim() || '127.0.0.1';
   const allowedHosts = (env.ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
   const port = Number(env.PORT ?? 3000);
+  const rateLimit = Number(env.RATE_LIMIT ?? 120);
+  const trustProxy = env.TRUST_PROXY === '1';
   const exposed = allowedHosts.length > 0 || !LOCAL_HOSTS.includes(host);
   if (token && token.length < 32) return { error: 'MCP_AUTH_TOKEN must be at least 32 characters. Generate one with: npm run token' };
   if (exposed && !token && env.ALLOW_NO_AUTH !== '1')
     return { error: 'Refusing to start: server is exposed (ALLOWED_HOSTS or HOST set) but MCP_AUTH_TOKEN is not set.\nGenerate one with `npm run token`, or set ALLOW_NO_AUTH=1 to run open on purpose.' };
-  return { config: { token, host, allowedHosts, port } };
+  return { config: { token, host, allowedHosts, port, rateLimit, trustProxy } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
