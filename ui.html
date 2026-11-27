@@ -31,6 +31,9 @@
   .eyebrow { font-size:11.5px; font-weight:500; color:var(--faint); letter-spacing:.02em; }
   svg.i { width:16px; height:16px; flex:none; display:block; }
   .ib { flex:none; width:30px; height:30px; border-radius:8px; border:1px solid var(--line); color:var(--muted); display:grid; place-items:center; }
+  svg.lg { width:16px; height:16px; flex:none; display:block; }
+  .inl svg.lg { width:14px; height:14px; }
+  .ib svg.lg { width:19px; height:19px; }
   .box { border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
   .tag { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 7px; white-space:nowrap; }
   .tag.accent { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -114,7 +117,8 @@
   /* chart */
   .bars { display:flex; flex-direction:column; gap:10px; }
   .bar { display:grid; grid-template-columns:minmax(64px,26%) 1fr auto; gap:12px; align-items:center; font-size:13px; }
-  .bar .lb { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .lb { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:7px; }
+  .bar .lb span { overflow:hidden; text-overflow:ellipsis; }
   .bar .tr { height:8px; border-radius:99px; overflow:hidden; background:var(--surface); }
   .bar .fl { height:100%; width:0; border-radius:99px; background:var(--line-strong); transition:width .6s cubic-bezier(.2,.8,.2,1); }
   .bar.top .fl { background:var(--accent); } .bar.top .lb { color:var(--fg); }
@@ -172,6 +176,30 @@
     return tpl.content.firstChild.cloneNode(true);
   };
   const ib = (name) => { const s = svg(name); return s ? el("span", { className: "ib" }, s) : null; };
+
+  // Brand logos: path data from Simple Icons, resolved server-side. Set via setAttribute, never as markup.
+  const NS = "http://www.w3.org/2000/svg";
+  const isDark = () => { const th = document.documentElement.dataset.theme; return th ? th === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  const lum = (hex) => { const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const brandColor = (hex) => {
+    if (!/^[0-9a-f]{6}$/i.test(hex || "")) return "currentColor";
+    const L = lum(hex);
+    return (isDark() && L < 0.06) || (!isDark() && L > 0.75) ? "var(--fg)" : "#" + hex; // keep near-black/near-white logos visible
+  };
+  const logoSvg = (lg) => {
+    if (!lg?.path || typeof lg.path !== "string") return null;
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "lg"); s.setAttribute("role", "img"); s.setAttribute("aria-label", lg.title || "logo");
+    const ti = document.createElementNS(NS, "title"); ti.textContent = lg.title || ""; s.append(ti);
+    const pa = document.createElementNS(NS, "path"); pa.setAttribute("d", lg.path); pa.setAttribute("fill", brandColor(lg.hex)); s.append(pa);
+    return s;
+  };
+  // Prefer a real brand logo, else a line icon. `boxed` wraps it in the square chip.
+  const mark = (item, boxed, fallback) => {
+    const lg = logoSvg(item.logo);
+    if (lg) return boxed ? el("span", { className: "ib" }, lg) : lg;
+    return boxed ? ib(item.icon || fallback) : svg(item.icon || fallback);
+  };
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
   const heading = (d) => t("h2", "", d.heading);
   const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString() : String(+n.toFixed(2)));
@@ -181,7 +209,7 @@
     explainer(d) {
       return [heading(d), t("div", "tldr", d.tldr),
         el("div", { className: "pts" }, d.points.map((p) => el("div", { className: "pt" },
-          ib(p.icon || "arrow-right"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
+          mark(p, true, "arrow-right"), el("div", {}, t("div", "t", p.title), t("div", "d", p.detail))))),
         (d.analogy || d.example) && el("div", { className: "extra" },
           d.analogy && el("div", { className: "box" }, svg("lightbulb"), el("div", {}, t("div", "eyebrow", "Think of it like"), el("div", { textContent: d.analogy }))),
           d.example && el("div", { className: "box" }, svg("file"), el("div", {}, t("div", "eyebrow", "Example"), el("div", { textContent: d.example }))))];
@@ -190,7 +218,7 @@
       return [heading(d), el("div", { className: "grid" }, d.cards.map((c) => {
         const u = safeUrl(c.url);
         const node = el(u ? "a" : "div", { className: "card box" },
-          (c.icon || c.badge) && el("div", { className: "top" }, ib(c.icon) || el("span"), t("span", "tag", c.badge)),
+          (c.icon || c.logo || c.badge) && el("div", { className: "top" }, mark(c, true) || el("span"), t("span", "tag", c.badge)),
           t("div", "t", c.title), t("div", "muted sm", c.subtitle), t("div", "b", c.body),
           (c.tags?.length || u) && el("div", { className: "foot" }, t("span", "", c.tags?.join(" · ")) || el("span"), u && svg("external")));
         if (u) Object.assign(node, { href: u, target: "_blank", rel: "noopener noreferrer" });
@@ -230,7 +258,7 @@
       const g = el("div", { className: "cmp" });
       g.style.gridTemplateColumns = `repeat(${d.options.length}, minmax(0,1fr))`;
       g.append(...d.options.map((o) => el("div", { className: "box" + (o.highlight ? " hl" : "") },
-        el("div", { className: "head" }, ib(o.icon),
+        el("div", { className: "head" }, mark(o, true),
           el("div", { style: "flex:1;min-width:0" }, t("div", "name", o.name), t("div", "price", o.price)),
           o.highlight && t("span", "tag accent", "Recommended")),
         o.attributes.map((a) => el("div", { className: "row" }, el("span", { textContent: a.label }), val(a.value))),
@@ -265,14 +293,14 @@
     },
     timeline(d) {
       return [heading(d), el("div", { className: "tl" }, d.events.map((e) => el("div", { className: "ev" },
-        t("div", "when", e.when), el("div", { className: "t" }, svg(e.icon), el("span", { textContent: e.title })), t("div", "d", e.detail))))];
+        t("div", "when", e.when), el("div", { className: "t inl" }, mark(e, false), el("span", { textContent: e.title })), t("div", "d", e.detail))))];
     },
     stats(d) {
       const arrow = { up: "arrow-up", down: "arrow-down", flat: "arrow-right" };
       return [heading(d), el("div", { className: "stats" }, d.stats.map((s) => {
         const tone = !s.trend || s.trend === "flat" ? "tone-muted" : s.trend === (s.good || "up") ? "tone-good" : "tone-bad";
         return el("div", { className: "box stat" },
-          el("div", { className: "l" }, svg(s.icon), el("span", { textContent: s.label })), t("div", "v", s.value),
+          el("div", { className: "l inl" }, mark(s, false), el("span", { textContent: s.label })), t("div", "v", s.value),
           (s.change || s.trend) && el("div", { className: "c " + tone }, svg(arrow[s.trend]), s.change || ""));
       }))];
     },
@@ -284,7 +312,7 @@
         const fl = el("div", { className: "fl" });
         fills.push([fl, (Math.abs(b.value) / max) * 100]);
         return el("div", { className: "bar" + (b.value === top ? " top" : "") },
-          el("span", { className: "lb", title: b.label, textContent: b.label }),
+          el("span", { className: "lb inl", title: b.label }, mark(b, false), el("span", { textContent: b.label })),
           el("div", { className: "tr" }, fl), t("span", "val", fmt(b.value) + (d.unit || "")));
       });
       later(() => fills.forEach(([f, w]) => (f.style.width = Math.max(w, 1.5) + "%")));
@@ -321,7 +349,9 @@
     },
   };
 
+  let last = null;
   const render = (res) => {
+    last = res;
     const d = res?.structuredContent;
     if (!d || !R[d.block]) { root.textContent = res?.content?.[0]?.text ?? "No data."; return; }
     root.className = "";
@@ -330,9 +360,13 @@
   };
 
   // Follow the host's light/dark theme when it tells us; otherwise prefers-color-scheme applies.
-  const applyTheme = (ctx) => { const th = ctx?.theme; if (th === "light" || th === "dark") document.documentElement.dataset.theme = th; };
+  const applyTheme = (ctx) => {
+    const th = ctx?.theme;
+    if ((th === "light" || th === "dark") && document.documentElement.dataset.theme !== th) { document.documentElement.dataset.theme = th; if (last) render(last); }
+  };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => last && render(last));
 
-  const app = new App({ name: "Claude Blocks", version: "0.4.0" });
+  const app = new App({ name: "Claude Blocks", version: "0.5.0" });
   app.ontoolresult = render;
   app.onhostcontextchanged = applyTheme;
   await app.connect();

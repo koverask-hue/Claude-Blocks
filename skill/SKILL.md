@@ -23,6 +23,7 @@ Requires the `claude-blocks` MCP connector. If its tools are not available, fall
 
 Rules:
 - No emoji in blocks. Use the `icon` field with a line-icon name (e.g. `bolt`, `shield`, `clock`) where it helps; the full list is in the server instructions.
+- For real companies, products and apps, set `logo` to the brand name (e.g. `nvidia`, `amd`, `spotify`) to show the official logo. Never use colored dots or emoji for brands.
 - Headings are short, plain, sentence case.
 - Short text inside blocks; plain words. Frame with 1-2 sentences of prose; never repeat block content.
 - Long answers may chain 2-3 different blocks (explainer -> steps -> callout).

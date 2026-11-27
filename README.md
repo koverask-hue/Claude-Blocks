@@ -21,6 +21,8 @@ The server sends a usage guide in its MCP `instructions`, so Claude knows which 
 
 Icons are a built-in set of line icons (`icons.mjs`); tools take an icon *name* such as `bolt` or `shield`. Emoji are stripped from all block content so the output stays clean.
 
+Real brands get their official logo: pass `logo: "nvidia"` (or any brand name) on cards, compare options, chart bars, stats, timeline events and explainer points. Logos come from [Simple Icons](https://simpleicons.org) (CC0) and are resolved server-side, so the UI makes no extra requests. Some brands (for example Microsoft and OpenAI) are not in Simple Icons; those fall back to `icon`. Logos are trademarks of their owners.
+
 Light and dark mode supported. Clients without MCP Apps support get a plain-text fallback.
 
 ## Run

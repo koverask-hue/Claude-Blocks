@@ -7,6 +7,7 @@ import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { z } from 'zod';
 import { ICONS, ICON_NAMES } from './icons.mjs';
+import { resolveLogo } from './brands.mjs';
 
 const UI_URI = 'ui://claude-blocks/view';
 const UI_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'ui.html'), 'utf8').replace('__ICONS__', JSON.stringify(ICONS));
@@ -16,6 +17,9 @@ const link = z.string().url().refine((u) => /^https?:\/\//i.test(u), 'http(s) on
 // Unknown icon names are dropped instead of failing the call.
 const icon = z.string().optional().transform((v) => (v && ICONS[v] ? v : undefined))
   .describe('Line-icon name from the server instructions list, e.g. "bolt", "shield", "clock". Not an emoji.');
+// Real brand logo (Simple Icons). Unknown brands are dropped; the block falls back to `icon`.
+const logo = z.string().optional().transform(resolveLogo)
+  .describe('Brand name for a real company, product or app, e.g. "nvidia", "amd", "spotify". Shows its official logo.');
 const heading = z.string().optional().describe('Short plain title shown above the block. No emoji.');
 
 // Blocks never show emoji: strip pictographs from every string the model sends.
@@ -43,6 +47,7 @@ WHEN TO USE A BLOCK (pick the best fit, not every block):
 
 STYLE:
 - No emoji anywhere in blocks (they are stripped). Use the "icon" field with a line-icon name instead, where it helps scanning. Pick the most literal match; skip the icon if nothing fits. Available icons: ${ICON_NAMES.join(', ')}.
+- When an item IS a real company, product, app or service (NVIDIA, AMD, Spotify, Tesla, Python...), set "logo" to its name so its official logo shows. Use logo instead of icon for those; never use colored dots or icons to stand in for a brand.
 - Headings are short and plain, sentence case (e.g. "How batteries work", "Pro vs Max").
 - Keep text in blocks short: titles 1-5 words, details 1-2 sentences. Plain words, no jargon unless explained.
 - Write 1-2 sentences of normal prose before the block to frame it, and optionally a one-line takeaway after. Never repeat the block's content in prose.
@@ -59,7 +64,7 @@ const blocks = {
     inputSchema: {
       heading,
       tldr: z.string().describe('The whole idea in one plain sentence'),
-      points: z.array(z.object({ icon, title: z.string(), detail: z.string().optional() })).min(2).max(6),
+      points: z.array(z.object({ icon, logo, title: z.string(), detail: z.string().optional() })).min(2).max(6),
       analogy: z.string().optional().describe('"It\'s like..." comparison to everyday life'),
       example: z.string().optional().describe('Short concrete example'),
     },
@@ -75,6 +80,7 @@ const blocks = {
         .array(
           z.object({
             icon,
+            logo,
             title: z.string(),
             subtitle: z.string().optional().describe('e.g. price, location, author'),
             body: z.string().optional().describe('1-2 sentences'),
@@ -98,6 +104,7 @@ const blocks = {
         .array(
           z.object({
             icon,
+            logo,
             name: z.string(),
             price: z.string().optional(),
             highlight: z.boolean().optional().describe('true for the recommended option'),
@@ -136,7 +143,7 @@ const blocks = {
     description: 'Vertical timeline of 2-12 dated events or phases (history, roadmap, schedule, life of a process). Each: when, title, optional detail and icon.',
     inputSchema: {
       heading,
-      events: z.array(z.object({ when: z.string(), icon, title: z.string(), detail: z.string().optional() })).min(2).max(12),
+      events: z.array(z.object({ when: z.string(), icon, logo, title: z.string(), detail: z.string().optional() })).min(2).max(12),
     },
     text: (a) => a.events.map((e) => `${e.when}: ${e.title}${e.detail ? ` - ${e.detail}` : ''}`).join('\n'),
   },
@@ -147,6 +154,7 @@ const blocks = {
       heading,
       stats: z.array(z.object({
         icon,
+        logo,
         label: z.string(),
         value: cell,
         change: z.string().optional().describe('e.g. "+12% vs 2024"'),
@@ -162,7 +170,7 @@ const blocks = {
     inputSchema: {
       heading,
       unit: z.string().optional().describe('e.g. "%", "km", "$"'),
-      bars: z.array(z.object({ label: z.string(), value: z.number(), icon })).min(2).max(15),
+      bars: z.array(z.object({ label: z.string(), value: z.number(), icon, logo })).min(2).max(15),
       caption: z.string().optional().describe('source or note'),
     },
     text: (a) => a.bars.map((b) => `${b.label}: ${b.value}${a.unit ?? ''}`).join('\n'),
@@ -206,7 +214,7 @@ const blocks = {
 };
 
 export function buildServer() {
-  const server = new McpServer({ name: 'claude-blocks', version: '0.4.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'claude-blocks', version: '0.5.0' }, { instructions: INSTRUCTIONS });
 
   for (const [name, def] of Object.entries(blocks)) {
     registerAppTool(

@@ -57,6 +57,15 @@ assert.equal(em.structuredContent.cards[0].icon, undefined);
 assert.equal(em.structuredContent.cards[1].icon, 'bolt');
 assert.ok(!res.contents[0].text.includes('__ICONS__') && res.contents[0].text.includes('"bolt"'));
 
+// 3c. brand logos resolve from Simple Icons; unknown brands are dropped
+const lg = await client.callTool({ name: 'show_compare', arguments: { options: [
+  { name: 'Nvidia', logo: 'nvidia', attributes: [{ label: 'a', value: 'x' }, { label: 'b', value: 'y' }] },
+  { name: 'Nope', logo: 'not-a-real-brand-xyz', attributes: [{ label: 'a', value: 'x' }, { label: 'b', value: 'y' }] } ] } });
+assert.equal(lg.structuredContent.options[0].logo.title, 'NVIDIA');
+assert.match(lg.structuredContent.options[0].logo.hex, /^[0-9A-F]{6}$/i);
+assert.ok(lg.structuredContent.options[0].logo.path.length > 20);
+assert.equal(lg.structuredContent.options[1].logo, undefined);
+
 // 4. bad input rejected (non-http url, too few options)
 for (const [name, args] of [
   ['show_cards', { cards: [{ title: 'x', url: 'javascript:alert(1)' }] }],
