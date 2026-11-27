@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -250,12 +251,26 @@ export function buildServer() {
   return server;
 }
 
-// Stateless Streamable HTTP
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  // Host-header allowlist (DNS-rebinding protection). Default: localhost only.
-  // Behind a tunnel/proxy set ALLOWED_HOSTS=your.host[,other.host].
-  const extra = (process.env.ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
-  const app = createMcpExpressApp(extra.length ? { allowedHosts: ['localhost', '127.0.0.1', ...extra] } : {});
+// ---------- HTTP (stateless Streamable HTTP) ----------
+
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
+const digest = (s) => createHash('sha256').update(s).digest();
+
+/** Express middleware: require `Authorization: Bearer <token>`. Constant-time compare. */
+export function bearerAuth(token) {
+  const want = digest(token);
+  return (req, res, next) => {
+    const m = /^Bearer\s+(\S+)\s*$/i.exec(req.get('authorization') ?? '');
+    if (m && timingSafeEqual(digest(m[1]), want)) return next();
+    res.set('WWW-Authenticate', 'Bearer realm="claude-blocks"');
+    res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Unauthorized' }, id: null });
+  };
+}
+
+/** Build the HTTP app. `token` enables bearer auth; `allowedHosts` extends the Host-header allowlist. */
+export function createHttpApp({ token, allowedHosts = [], host = '127.0.0.1' } = {}) {
+  const app = createMcpExpressApp(allowedHosts.length ? { host, allowedHosts: ['localhost', '127.0.0.1', ...allowedHosts] } : { host });
+  if (token) app.use('/mcp', bearerAuth(token));
   app.post('/mcp', async (req, res) => {
     const server = buildServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
@@ -266,9 +281,28 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const no = (req, res) => res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
   app.get('/mcp', no);
   app.delete('/mcp', no);
-  const PORT = Number(process.env.PORT ?? 3000);
-  app.listen(PORT, '127.0.0.1', (err) => {
+  return app;
+}
+
+/** Read and validate config from env. Returns { config } or { error }. Fails closed when exposed without a token. */
+export function loadConfig(env = process.env) {
+  const token = env.MCP_AUTH_TOKEN?.trim() || undefined;
+  const host = env.HOST?.trim() || '127.0.0.1';
+  const allowedHosts = (env.ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  const port = Number(env.PORT ?? 3000);
+  const exposed = allowedHosts.length > 0 || !LOCAL_HOSTS.includes(host);
+  if (token && token.length < 32) return { error: 'MCP_AUTH_TOKEN must be at least 32 characters. Generate one with: npm run token' };
+  if (exposed && !token && env.ALLOW_NO_AUTH !== '1')
+    return { error: 'Refusing to start: server is exposed (ALLOWED_HOSTS or HOST set) but MCP_AUTH_TOKEN is not set.\nGenerate one with `npm run token`, or set ALLOW_NO_AUTH=1 to run open on purpose.' };
+  return { config: { token, host, allowedHosts, port } };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { config, error } = loadConfig();
+  if (error) { console.error(error); process.exit(1); }
+  const app = createHttpApp(config);
+  app.listen(config.port, config.host, (err) => {
     if (err) { console.error(err.message); process.exit(1); }
-    console.log(`claude-blocks listening on http://localhost:${PORT}/mcp`);
+    console.log(`claude-blocks listening on http://${config.host}:${config.port}/mcp (auth: ${config.token ? 'bearer token' : 'OFF'})`);
   });
 }

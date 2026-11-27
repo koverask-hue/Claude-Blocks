@@ -27,28 +27,55 @@ Light and dark mode supported. Clients without MCP Apps support get a plain-text
 
 ## Run
 
+Requires Node 22.9+.
+
 ```bash
 npm install
 npm test
-npm start        # http://localhost:3000/mcp
+npm start        # http://localhost:3000/mcp  (local only, no auth needed)
 ```
 
+## Auth
+
+Anything reachable from the internet must use a bearer token:
+
+```bash
+npm run token    # writes a random MCP_AUTH_TOKEN to .env (gitignored, mode 600)
+npm start        # loads .env; every /mcp request now needs the token
+```
+
+Clients send `Authorization: Bearer <token>`. Wrong or missing tokens get `401`.
+
+The server **refuses to start** when it is exposed (`ALLOWED_HOSTS` or a non-local `HOST` is set) without `MCP_AUTH_TOKEN`. Set `ALLOW_NO_AUTH=1` only if you really want an open instance.
+
+| Env var | Purpose |
+|---|---|
+| `MCP_AUTH_TOKEN` | Bearer token, 32+ chars. Enables auth. |
+| `PORT` | Default `3000`. |
+| `HOST` | Bind address. Default `127.0.0.1`; use `0.0.0.0` on a PaaS. |
+| `ALLOWED_HOSTS` | Extra allowed `Host` headers (comma separated), needed behind a tunnel or proxy. |
+| `ALLOW_NO_AUTH` | `1` to allow running exposed without a token. |
 ## Use in Claude (web or Desktop)
 
 Claude connects from Anthropic's servers, so `localhost` will not work. You need a public HTTPS URL:
 
-1. Host it (Fly.io, Railway, Render, a VPS) or tunnel it while testing (`cloudflared tunnel --url http://localhost:3000`). Behind a tunnel or proxy, start the server with `ALLOWED_HOSTS=your-host.example.com npm start` or requests get a 403 from the SDK's DNS-rebinding protection.
+1. Host it (Fly.io, Railway, Render, a VPS) or tunnel it while testing:
+   ```bash
+   cloudflared tunnel --url http://localhost:3000
+   ALLOWED_HOSTS=your-subdomain.trycloudflare.com npm start
+   ```
 2. Claude -> Settings -> Connectors -> **Add custom connector** -> paste `https://YOUR-HOST/mcp`.
+3. Authentication: **No sign-in**. Under **Request headers**, add `Authorization` = `Bearer <your token>`.
    Custom connectors need a paid Claude plan.
-3. Enable the connector in a chat and ask e.g. "compare Claude Pro vs Max as a comparison block".
-4. Optional: install `skill/SKILL.md` as a Claude skill so Claude picks the right block on its own.
-
+4. Enable the connector in a chat and ask e.g. "compare Claude Pro vs Max".
+5. Optional: install `skill/SKILL.md` as a Claude skill.
 ## Security
 
-- **No authentication.** Anyone who finds your URL can call the tools. They are stateless and read-only (they echo what they are given), but add auth before sharing a public instance.
-- The UI renders all content with `textContent` (no HTML injection) and only allows `http(s)` links.
+- Bearer-token auth on `/mcp` with constant-time comparison; fails closed when exposed without a token (see **Auth**).
+- DNS-rebinding protection: only allowed `Host` headers are accepted.
+- Tools are stateless and read-only: they render what they are given and touch no files, network or data.
+- The UI renders all text with `textContent` (no HTML injection) and only allows `http(s)` links. Icons and logos come from built-in data, never from tool input markup.
 - The UI loads the MCP Apps client from `unpkg.com` (declared in the resource CSP). For production, bundle it and drop that CSP entry.
-
 ## Add a block
 
 1. Add an entry to `blocks` in `server.mjs` (zod schema + text fallback).

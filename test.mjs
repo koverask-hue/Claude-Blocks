@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from './server.mjs';
+import { buildServer, createHttpApp, loadConfig } from './server.mjs';
 
 const server = buildServer();
 const client = new Client({ name: 'test', version: '1.0.0' });
@@ -83,6 +83,35 @@ const f = join(mkdtempSync(join(tmpdir(), 'cb-')), 'ui-check.mjs');
 writeFileSync(f, script);
 execFileSync(process.execPath, ['--check', f]); // throws on syntax error
 for (const k of names.map((n) => n.replace('show_', ''))) assert.ok(new RegExp(`\\n    ${k}\\(d\\)`).test(script), `ui.html missing renderer ${k}`);
+
+// 6. HTTP bearer auth
+{
+  const TOKEN = 'x'.repeat(40);
+  const srv = createHttpApp({ token: TOKEN }).listen(0, '127.0.0.1');
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}/mcp`;
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const post = (auth) => fetch(url, { method: 'POST', body, headers: {
+    'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(auth ? { authorization: auth } : {}) } });
+  const none = await post();
+  assert.equal(none.status, 401);
+  assert.match(none.headers.get('www-authenticate') ?? '', /^Bearer/);
+  assert.equal((await post('Bearer wrong-token')).status, 401);
+  assert.equal((await post(`Basic ${TOKEN}`)).status, 401);
+  assert.equal((await fetch(url)).status, 401); // GET is guarded too
+  const ok = await post(`Bearer ${TOKEN}`);
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /show_cards/);
+  srv.close();
+}
+
+// 7. config fails closed when exposed without a token
+assert.ok(loadConfig({}).config, 'local without token is allowed');
+assert.match(loadConfig({ ALLOWED_HOSTS: 'x.example.com' }).error, /Refusing/);
+assert.match(loadConfig({ HOST: '0.0.0.0' }).error, /Refusing/);
+assert.ok(loadConfig({ HOST: '0.0.0.0', ALLOW_NO_AUTH: '1' }).config);
+assert.match(loadConfig({ MCP_AUTH_TOKEN: 'short' }).error, /32 characters/);
+assert.equal(loadConfig({ HOST: '0.0.0.0', MCP_AUTH_TOKEN: 'y'.repeat(32) }).config.token, 'y'.repeat(32));
 
 console.log('all checks passed');
 await client.close();
