@@ -306,7 +306,9 @@
   // Redraw at the container's real width so text stays crisp at any size.
   const responsive = (wrap, draw) => {
     let w = 0;
-    new ResizeObserver(([e]) => { const nw = Math.round(e.contentRect.width); if (nw && nw !== w) { w = nw; draw(w); } }).observe(wrap);
+    const go = (nw) => { nw = Math.round(nw); if (nw && nw !== w) { w = nw; draw(w); } };
+    new ResizeObserver(([e]) => go(e.contentRect.width)).observe(wrap);
+    setTimeout(() => go(wrap.clientWidth), 0); // first draw even if the observer is throttled (hidden tab)
   };
 
 
