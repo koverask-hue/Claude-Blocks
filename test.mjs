@@ -149,6 +149,18 @@ for (const k of names.map((n) => n.replace('show_', ''))) assert.ok(new RegExp(`
   srv.close();
 }
 
+// 6c. behind a CDN, limits are per real client (CF-Connecting-IP), not per edge server
+{
+  const srv = createHttpApp({ rateLimit: 2, trustProxy: true }).listen(0, '127.0.0.1');
+  await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const hit = (ip) => fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'cf-connecting-ip': ip },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) }).then((r) => r.status);
+  assert.deepEqual([await hit('1.1.1.1'), await hit('1.1.1.1'), await hit('1.1.1.1'), await hit('2.2.2.2')], [200, 200, 429, 200]);
+  assert.equal((await (await fetch(`${base}/healthz`, { headers: { 'cf-connecting-ip': '1.1.1.1' } })).json()).ipSource, 'cf-connecting-ip');
+  srv.close();
+}
+
 // 7. config fails closed when exposed without a token
 assert.ok(loadConfig({}).config, 'local without token is allowed');
 assert.match(loadConfig({ ALLOWED_HOSTS: 'x.example.com' }).error, /Refusing/);

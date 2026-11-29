@@ -287,7 +287,7 @@ const blocks = {
 };
 
 export function buildServer() {
-  const server = new McpServer({ name: 'claude-blocks', version: '0.6.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'claude-blocks', version: '0.6.1' }, { instructions: INSTRUCTIONS });
 
   for (const [name, def] of Object.entries(blocks)) {
     registerAppTool(
@@ -343,14 +343,15 @@ export function bearerAuth(token) {
 }
 
 /** Express middleware: fixed-window per-IP limit (requests per minute). In-memory, per instance. */
-export function rateLimit(perMinute) {
+export function rateLimit(perMinute, keyOf = (req) => req.ip) {
   const hits = new Map();
   let windowStart = Date.now();
   return (req, res, next) => {
     const now = Date.now();
     if (now - windowStart >= 60_000) { hits.clear(); windowStart = now; }
-    const n = (hits.get(req.ip) ?? 0) + 1;
-    hits.set(req.ip, n);
+    const key = keyOf(req);
+    const n = (hits.get(key) ?? 0) + 1;
+    hits.set(key, n);
     if (n <= perMinute) return next();
     res.set('Retry-After', String(Math.ceil((windowStart + 60_000 - now) / 1000)));
     res.status(429).json({ jsonrpc: '2.0', error: { code: -32029, message: 'Too many requests' }, id: null });
@@ -361,8 +362,17 @@ export function rateLimit(perMinute) {
 export function createHttpApp({ token, allowedHosts = [], host = '127.0.0.1', rateLimit: perMinute = 0, trustProxy = false } = {}) {
   const app = createMcpExpressApp(allowedHosts.length ? { host, allowedHosts: ['localhost', '127.0.0.1', ...allowedHosts] } : { host });
   if (trustProxy) app.set('trust proxy', 1); // real client IP behind the host's load balancer
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
-  if (perMinute > 0) app.use('/mcp', rateLimit(perMinute));
+  // Behind a CDN (Render sits behind Cloudflare) req.ip is the edge server, so prefer the CDN's
+  // client-IP header. Cloudflare overwrites it at the edge, so clients cannot spoof it.
+  const header = (req, h) => (req.get(h) ?? '').split(',')[0].trim().slice(0, 64);
+  const clientKey = trustProxy
+    ? (req) => header(req, 'cf-connecting-ip') || header(req, 'true-client-ip') || req.ip
+    : (req) => req.ip;
+  app.get('/healthz', (req, res) => res.json({
+    ok: true,
+    ipSource: !trustProxy ? 'socket' : header(req, 'cf-connecting-ip') ? 'cf-connecting-ip' : header(req, 'true-client-ip') ? 'true-client-ip' : 'x-forwarded-for',
+  }));
+  if (perMinute > 0) app.use('/mcp', rateLimit(perMinute, clientKey));
   if (token) app.use('/mcp', bearerAuth(token));
   app.post('/mcp', async (req, res) => {
     const server = buildServer();
